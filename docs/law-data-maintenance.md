@@ -4,7 +4,7 @@
 
 | publisher | 含义 | 怎么更新 |
 |---|---|---|
-| `auto` | 全文刊登在 court.gov.cn（含 ipc.court.gov.cn）、npc.gov.cn 或 gov.cn | 每周一 GitHub Actions 自动重新读取；有变化时开 PR 等人确认 |
+| `auto` | 全文刊登在 court.gov.cn（含 ipc.court.gov.cn）或 gov.cn，可经 HTTPS 读取 | 每周一 GitHub Actions 自动重新读取；有变化时开 PR 等人确认 |
 | `flk` | 只有国家法律法规数据库（flk.npc.gov.cn）有可用的现行文本 | 人工：在自己的浏览器下载 Word 文件后导入 |
 | `pending` | 三家官方发布方都没有可用文本 | 暂不收录，`pending` 字段写明原因；不用非官方来源补 |
 
@@ -14,7 +14,7 @@
 
 `.github/workflows/law-sync.yml` 每周一 09:00（北京时间）运行，也可以在 Actions 页面手动运行：
 
-1. `node scripts/sync-official-laws.mjs --write --report sync-report.md`：逐项读取 `auto` 来源（每 2 秒一个请求，User-Agent 写明本项目），解析条文、检查条号连续和版本字样，与库里的文本逐条对比；同时列出最高法司法解释栏目和人大网法律文件栏目近 45 天的新文件，供判断是否加入清单。
+1. `node scripts/sync-official-laws.mjs --write --report sync-report.md`：逐项读取 `auto` 来源（每 2 秒一个请求，User-Agent 写明本项目），解析条文、检查条号连续和版本字样，与库里的文本逐条对比；同时列出最高法司法解释栏目和人大网法律文件栏目近 45 天的新文件，供判断是否加入清单。人大网只能经 HTTP 访问，未加密取得的文本可能在传输中被篡改，所以它的栏目只用来提示有新法或新版本，正文一律走 flk 人工导入；`auto` 来源不是 `https://` 时同步会直接报错。
 2. `node scripts/build-laws-data.mjs && npm test`：结构校验和全部测试，不通过则不开 PR。
 3. 文本有变化时推送 `law-sync/日期` 分支并开 PR，PR 正文是同步报告。不会直接改 main。
 4. `node scripts/law-review-due.mjs`：列出到期需人工核对的 flk 项和 pending 项，写进运行摘要，并在“法规库人工核对提醒” issue 里留言。

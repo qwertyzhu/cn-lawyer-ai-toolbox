@@ -2564,6 +2564,7 @@ test('Law sources: every list entry names a sanctioned source, and flk is never 
     assert.ok(s.shortTitle && s.fullTitle, `${s.id} titles`);
     if (s.publisher === 'auto') {
       assert.ok(AUTO_HOSTS.includes(new URL(s.url).hostname), `${s.id} url ${s.url}`);
+      assert.ok(s.url.startsWith('https://'), `${s.id} text must come over HTTPS`);
       assert.ok(s.edition, `${s.id} needs an edition marker`);
     }
     if (s.flk) assert.match(s.flk, /^[0-9a-f]{32}$/, `${s.id} flk id`);

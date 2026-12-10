@@ -53,6 +53,8 @@ const updates = [];
 
 for (const src of sources.filter((s) => s.publisher === 'auto' && (!only || only.has(s.id)))) {
   try {
+    // Text fetched without TLS could be altered in transit and would look like an ordinary amendment.
+    if (!src.url.startsWith('https://')) throw new Error('正文只经 HTTPS 读取；请改为 flk 人工导入');
     const html = await get(src.url);
     const doc = buildDoc(src, htmlParagraphs(html), {
       sourceUrl: src.url,
@@ -61,18 +63,16 @@ for (const src of sources.filter((s) => s.publisher === 'auto' && (!only || only
     });
     const old = stored.get(src.id);
     const d = diffItems(old?.items, doc.items);
-    // npc.gov.cn does not complete a TLS handshake with standard clients, so those pages come over plain HTTP.
-    const via = src.url.startsWith('http://') ? '（HTTP 未加密取得，合并前请对照官网原文）' : '';
     const metaChanged = old && (old.docNo !== doc.docNo || old.effectiveFrom !== doc.effectiveFrom || old.status !== doc.status);
     if (!old) {
-      rows.push(`| ${src.shortTitle} | 新收录 | ${doc.count} 条，${doc.docNo || '无文号'}，${doc.effectiveFrom || '施行日期未注明'} 起施行${via} |`);
+      rows.push(`| ${src.shortTitle} | 新收录 | ${doc.count} 条，${doc.docNo || '无文号'}，${doc.effectiveFrom || '施行日期未注明'} 起施行 |`);
       updates.push(doc);
     } else if (metaChanged && (doc.effectiveFrom || '') > (old.effectiveFrom || '') && old.docNo + old.effectiveFrom !== doc.docNo + doc.effectiveFrom) {
       const when = doc.status === 'pending' ? `${doc.effectiveFrom} 起施行，届时自动切换` : '已施行，旧版标为已被修改';
-      rows.push(`| ${src.shortTitle} | 新版本，旧版保留 | ${doc.docNo || '无文号'}，${when}；${formatDiff(d)}${via} |`);
+      rows.push(`| ${src.shortTitle} | 新版本，旧版保留 | ${doc.docNo || '无文号'}，${when}；${formatDiff(d)} |`);
       updates.push({ ...doc, provenance: { ...doc.provenance, previousSha256: old.provenance?.sha256 } });
     } else if (!d.same || metaChanged) {
-      rows.push(`| ${src.shortTitle} | 有变化 | ${formatDiff(d)}${metaChanged ? '；文号/施行日期/状态变化' : ''}${via} |`);
+      rows.push(`| ${src.shortTitle} | 有变化 | ${formatDiff(d)}${metaChanged ? '；文号/施行日期/状态变化' : ''} |`);
       updates.push({ ...doc, provenance: { ...doc.provenance, previousSha256: old.provenance?.sha256 } });
     } else {
       rows.push(`| ${src.shortTitle} | 无变化 | ${doc.count} 条 |`);
@@ -97,6 +97,7 @@ if (!process.argv.includes('--no-discover') && !only) {
     discovered.push(`- 最高法司法解释栏目读取失败：${err.message}`);
   }
   try {
+    // npc.gov.cn only answers over plain HTTP: its listing is a signal that a new law is out, never a text source.
     const html = await get('http://www.npc.gov.cn/c2/c12435/c12488/');
     for (const m of html.matchAll(/href="\.\.\/\.\.\/(c30834\/\d+\/t(\d{4})(\d{2})(\d{2})_\d+\.html)"[^>]*>([^<]+)/g)) {
       const date = `${m[2]}-${m[3]}-${m[4]}`;

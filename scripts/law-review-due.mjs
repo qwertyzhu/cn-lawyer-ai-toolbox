@@ -24,7 +24,7 @@ for (const s of loadSources()) {
   } else if (s.publisher === 'flk') {
     const every = s.reviewEveryDays || MANUAL_REVIEW_DAYS;
     if (!last || days(last) >= every) {
-      manual.push(`- [ ] ${s.shortTitle}（${last ? `上次核对 ${last}` : '尚未人工核对'}）${s.flk ? ` ${FLK}/detail?id=${s.flk}` : ''}`);
+      manual.push(`- [ ] ${s.shortTitle}（${last ? `上次核对 ${last}` : '尚未人工核对'}${s.manualReason ? `；${s.manualReason}` : ''}）${s.flk ? ` ${FLK}/detail?id=${s.flk}` : ''}`);
     }
   }
 }

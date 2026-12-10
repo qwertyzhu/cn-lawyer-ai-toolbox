@@ -23,8 +23,8 @@ export const LPR_START_DATE = '2019-08-20';
 export const LPR_STALE_THRESHOLD_DAYS = 35;
 
 /** Keep in sync with public/data/laws-offline.json (asserted by tests/core.test.mjs). */
-export const OFFLINE_LAW_ARTICLE_COUNT = 9419;
-export const OFFLINE_LAW_DOC_COUNT = 122;
+export const OFFLINE_LAW_ARTICLE_COUNT = 9049;
+export const OFFLINE_LAW_DOC_COUNT = 118;
 export const OFFLINE_LAW_ARTICLE_COUNT_LABEL = OFFLINE_LAW_ARTICLE_COUNT.toLocaleString('en-US');
 
 export const LEGAL_DATA_MANIFEST: Record<string, LegalDatasetMeta> = {

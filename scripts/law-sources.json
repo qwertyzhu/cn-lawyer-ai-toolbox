@@ -1,5 +1,5 @@
 {
-  "$comment": "收录清单。publisher: auto = 每周从 url（court.gov.cn / npc.gov.cn / gov.cn）自动同步；flk = 只能在 flk.npc.gov.cn 人工下载后用 import-flk-manual.mjs 导入；pending = 三家官方发布方都没有可用文本，pending 写明原因。edition 是官方文本标题下必须出现的版本字样，防止把旧版当成现行版。",
+  "$comment": "收录清单。publisher: auto = 每周经 HTTPS 从 url（court.gov.cn / gov.cn）自动同步；flk = 只能在 flk.npc.gov.cn 人工下载后用 import-flk-manual.mjs 导入；pending = 三家官方发布方都没有可用文本，pending 写明原因。edition 是官方文本标题下必须出现的版本字样，防止把旧版当成现行版。",
   "sources": [
     {
       "id": "law_trademark_2019",
@@ -644,22 +644,21 @@
       "kind": "law",
       "shortTitle": "中华人民共和国建筑法",
       "fullTitle": "中华人民共和国建筑法",
-      "publisher": "auto",
+      "publisher": "flk",
       "flk": "ff8080816f135f46016f21740ae61b10",
       "aliases": [
         "建筑法"
       ],
       "promulgatedAt": "2019-04-23",
       "effectiveFrom": "2019-04-23",
-      "url": "http://www.npc.gov.cn/c2/c30834/201906/t20190608_298044.html",
-      "edition": "2019年4月23日"
+      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入"
     },
     {
       "id": "law_urban_real_estate",
       "kind": "law",
       "shortTitle": "中华人民共和国城市房地产管理法",
       "fullTitle": "中华人民共和国城市房地产管理法",
-      "publisher": "auto",
+      "publisher": "flk",
       "flk": "ff8080816f3cbb3c016f462c6cc8280c",
       "aliases": [
         "城市房地产管理法",
@@ -667,15 +666,14 @@
       ],
       "promulgatedAt": "2019-08-26",
       "effectiveFrom": "2020-01-01",
-      "url": "http://www.npc.gov.cn/npc/c2/c30834/201909/t20190905_300665.html",
-      "edition": "2019年8月26日"
+      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入"
     },
     {
       "id": "law_bidding",
       "kind": "law",
       "shortTitle": "中华人民共和国招标投标法",
       "fullTitle": "中华人民共和国招标投标法",
-      "publisher": "auto",
+      "publisher": "flk",
       "flk": "2c909fdd678bf17901678bf88f170b31",
       "aliases": [
         "招标投标法",
@@ -683,8 +681,7 @@
       ],
       "promulgatedAt": "2017-12-27",
       "effectiveFrom": "2017-12-28",
-      "url": "http://www.npc.gov.cn/npc/c2/c30834/201905/t20190521_279157.html",
-      "edition": "2017年12月27日"
+      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入"
     },
     {
       "id": "reg_bidding_impl",
@@ -1052,7 +1049,7 @@
       "kind": "law",
       "shortTitle": "中华人民共和国治安管理处罚法",
       "fullTitle": "中华人民共和国治安管理处罚法",
-      "publisher": "auto",
+      "publisher": "flk",
       "flk": "ff80818197af9ccc0197b159c38a0408",
       "aliases": [
         "治安管理处罚法",
@@ -1060,8 +1057,7 @@
       ],
       "promulgatedAt": "2025-06-27",
       "effectiveFrom": "2026-01-01",
-      "url": "http://www.npc.gov.cn/npc/c2/c30834/202506/t20250627_446254.html",
-      "edition": "本法自2026年1月1日起施行"
+      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入"
     },
     {
       "id": "interp_fraud_2011",
