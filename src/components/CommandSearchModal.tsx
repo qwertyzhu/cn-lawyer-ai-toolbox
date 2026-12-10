@@ -169,7 +169,7 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({ open, on
                     <button
                       key={name}
                       type="button"
-                      onClick={() => setQ(`${name}${q.match(/第[^第]*条.*$/)?.[0] || ''}`)}
+                      onClick={() => setQ(`${name.replace(/[《》]/g, '')}${q.match(/第[^第]*条.*$/)?.[0] || ''}`)}
                       className="rounded-full border border-amber-300 bg-white px-2 py-0.5 text-[11px] text-amber-900 hover:border-amber-500"
                     >
                       {name}

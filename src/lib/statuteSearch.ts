@@ -180,7 +180,8 @@ export function matchLawHintLevel(hint: string, item: SearchableStatuteItem): 'e
     wantedYear &&
     !prof.names.some((n) => n.includes(wantedYear)) &&
     !(item.effectiveFrom || '').startsWith(wantedYear) &&
-    !(item.promulgatedAt || '').startsWith(wantedYear)
+    !(item.promulgatedAt || '').startsWith(wantedYear) &&
+    !item.breadcrumb.includes(wantedYear)
   ) {
     return null;
   }
@@ -488,12 +489,21 @@ export function searchStatuteEntriesDetailed<T extends SearchableStatuteItem>(
     if (heldBackPending) {
       const altName = heldBackPending.aliases?.[0] || heldBackPending.lawTitle;
       const art = parsed.exactNo !== null ? articleLabelOf(parsed) : '';
-      versionNotice = `已显示现行有效文本。《${heldBackPending.lawTitle}》${
-        heldBackPending.effectiveFrom ? `将于 ${heldBackPending.effectiveFrom} 起施行` : '尚未施行'
-      }，条文序号可能已调整；如需对照新法，请检索「${altName}${art}」。`;
+      const when = heldBackPending.effectiveFrom ? `将于 ${heldBackPending.effectiveFrom} 起施行` : '尚未施行';
+      const currentHasArticle =
+        parsed.exactNo === null ||
+        scoped.some((x) => x.articleNo === parsed.exactNo && (x.articleSub || 0) === parsed.exactSub);
+      versionNotice = currentHasArticle
+        ? `已显示现行有效文本。《${heldBackPending.lawTitle}》${when}，条文序号可能已调整；如需对照新法，请检索「${altName}${art}」。`
+        : `现行有效文本没有${art}。《${heldBackPending.lawTitle}》${when}，如需查看新法该条，请检索「${altName}${art}」。`;
     }
   } else {
-    pool = dropSupersededEditions(scopedEntries.filter((x) => !isPending(x)));
+    const inForce = scopedEntries.filter((x) => !isPending(x));
+    // "商标法2019 侵权" names a replaced edition on purpose: keep it in the pool
+    const namesOldEdition = parsed.keywords.some(
+      (kw) => /(?:19|20)\d{2}/.test(kw) && inForce.some((x) => x.status === 'amended' && matchLawHintLevel(kw, x) === 'exact')
+    );
+    pool = namesOldEdition ? inForce : dropSupersededEditions(inForce);
   }
 
   if (parsed.exactNo !== null && parsed.keywords.length === 0) {
