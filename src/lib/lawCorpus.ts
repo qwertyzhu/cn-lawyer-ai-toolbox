@@ -171,6 +171,7 @@ export function buildStatuteItemsFromCorpus(corpus: LawsCorpusPayload, today = l
         aliases,
         status: it.status || status,
         effectiveFrom: doc.effectiveFrom,
+        promulgatedAt: doc.promulgatedAt,
         articleNo: it.no,
         articleSub: it.sub,
         articleLabel: it.label,
