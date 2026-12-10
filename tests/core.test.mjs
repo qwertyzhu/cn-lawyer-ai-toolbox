@@ -2269,5 +2269,9 @@ test('AI citation check: verifies, flags and rejects cited articles against the 
   assert.equal(dated[0]?.state, 'verified');
   assert.equal(dated[0].hit.docId, 'law_labor_contract');
   assert.equal(dated[1]?.state, 'uncollected');
+  const yearOnly = checkCitations('《劳动合同法（2013年修正）》第57条、《劳动合同法（2012年修正）》第57条', items);
+  assert.equal(yearOnly[0]?.state, 'flagged');
+  assert.match(yearOnly[0].detail, /2012-12-28/);
+  assert.equal(yearOnly[1]?.state, 'verified');
   assert.equal(checks.length, 5);
 });

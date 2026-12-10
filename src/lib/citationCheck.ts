@@ -66,6 +66,19 @@ export function checkCitations<T extends SearchableStatuteItem>(text: string, it
       });
       return;
     }
+    // 《劳动合同法（2013年修正）》: the cited revision year must be the year that edition was adopted,
+    // not merely the year it took effect
+    const citedYear = baseName !== res.parsed.lawHint ? res.parsed.lawHint.match(/(?:19|20)\d{2}/)?.[0] : undefined;
+    if (hit && citedYear && hit.promulgatedAt && !hit.promulgatedAt.startsWith(citedYear)) {
+      out.push({
+        raw,
+        query,
+        state: 'flagged',
+        hit,
+        detail: `引用的修订年份为 ${citedYear} 年，但离线库中该版本于 ${hit.promulgatedAt} 通过（${hit.effectiveFrom || '施行日期未记录'} 施行），请核对版本表述`,
+      });
+      return;
+    }
     if (hit) {
       const flagged = hit.status === 'pending' || hit.status === 'amended' || hit.status === 'repealed';
       out.push({
