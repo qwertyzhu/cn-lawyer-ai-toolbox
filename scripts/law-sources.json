@@ -1,0 +1,1948 @@
+{
+  "$comment": "收录清单。publisher: auto = 每周经 HTTPS 从 url（court.gov.cn / gov.cn）自动同步；flk = 只能在 flk.npc.gov.cn 人工下载后用 import-flk-manual.mjs 导入；pending = 三家官方发布方都没有可用文本，pending 写明原因。edition 是官方文本标题下必须出现的版本字样，防止把旧版当成现行版。",
+  "sources": [
+    {
+      "id": "law_trademark_2019",
+      "kind": "law",
+      "shortTitle": "中华人民共和国商标法",
+      "publisher": "flk",
+      "flk": "ff8080816f135f46016f217645451b35",
+      "aliases": [
+        "商标法",
+        "现行商标法",
+        "商标法2019"
+      ],
+      "fullTitle": "中华人民共和国商标法",
+      "effectiveFrom": "2019-11-01",
+      "promulgatedAt": "2019-04-23"
+    },
+    {
+      "id": "law_trademark_2026",
+      "kind": "law",
+      "shortTitle": "中华人民共和国商标法（2026修订·2027年1月1日施行）",
+      "publisher": "flk",
+      "flk": "95bb747db54e419184eff06546515826",
+      "aliases": [
+        "新商标法",
+        "商标法2026",
+        "2026商标法"
+      ],
+      "fullTitle": "中华人民共和国商标法",
+      "effectiveFrom": "2027-01-01",
+      "promulgatedAt": "2026-06-26"
+    },
+    {
+      "id": "law_labor_contract",
+      "kind": "law",
+      "shortTitle": "中华人民共和国劳动合同法",
+      "publisher": "flk",
+      "flk": "2c909fdd678bf17901678bf74d7106b3",
+      "aliases": [
+        "劳动合同法",
+        "劳合法"
+      ],
+      "fullTitle": "中华人民共和国劳动合同法",
+      "effectiveFrom": "2013-07-01",
+      "promulgatedAt": "2012-12-28"
+    },
+    {
+      "id": "reg_labor_contract_impl",
+      "kind": "reg",
+      "shortTitle": "劳动合同法实施条例",
+      "publisher": "flk",
+      "flk": "ff8080816f3cbb3c016f40927caf049c",
+      "aliases": [
+        "劳动合同法实施条例",
+        "劳合法实施条例"
+      ],
+      "fullTitle": "中华人民共和国劳动合同法实施条例",
+      "promulgatedAt": "2008-09-18"
+    },
+    {
+      "id": "law_labor",
+      "kind": "law",
+      "shortTitle": "中华人民共和国劳动法",
+      "publisher": "flk",
+      "flk": "ff8080816f135f46016f20f16ee11737",
+      "aliases": [
+        "劳动法"
+      ],
+      "fullTitle": "中华人民共和国劳动法",
+      "effectiveFrom": "2018-12-29",
+      "promulgatedAt": "2018-12-29"
+    },
+    {
+      "id": "law_labor_arbitration",
+      "kind": "law",
+      "shortTitle": "中华人民共和国劳动争议调解仲裁法",
+      "publisher": "flk",
+      "flk": "2c909fdd678bf17901678bf64f28039d",
+      "aliases": [
+        "劳动争议调解仲裁法",
+        "劳动仲裁法",
+        "调解仲裁法"
+      ],
+      "fullTitle": "中华人民共和国劳动争议调解仲裁法",
+      "effectiveFrom": "2008-05-01",
+      "promulgatedAt": "2007-12-29"
+    },
+    {
+      "id": "law_social_insurance",
+      "kind": "law",
+      "shortTitle": "中华人民共和国社会保险法",
+      "publisher": "flk",
+      "flk": "ff8080816f135f46016f210989b9179a",
+      "aliases": [
+        "社会保险法",
+        "社保法"
+      ],
+      "fullTitle": "中华人民共和国社会保险法",
+      "effectiveFrom": "2018-12-29",
+      "promulgatedAt": "2018-12-29"
+    },
+    {
+      "id": "reg_work_injury",
+      "kind": "reg",
+      "shortTitle": "工伤保险条例",
+      "publisher": "flk",
+      "flk": "ff8080816f3cbb3c016f40d5bc0f0659",
+      "aliases": [
+        "工伤保险条例",
+        "工伤条例"
+      ],
+      "fullTitle": "工伤保险条例",
+      "effectiveFrom": "2011-01-01",
+      "promulgatedAt": "2010-12-20"
+    },
+    {
+      "id": "interp_labor_1_2020",
+      "kind": "interp",
+      "shortTitle": "劳动争议解释（一）",
+      "publisher": "flk",
+      "flk": "ff80808177e75f88017800739d621b12",
+      "aliases": [
+        "劳动争议解释（一）",
+        "劳动争议司法解释（一）",
+        "劳动争议案件解释（一）"
+      ],
+      "fullTitle": "最高人民法院关于审理劳动争议案件适用法律问题的解释（一）",
+      "effectiveFrom": "2021-01-01",
+      "promulgatedAt": "2020-12-29",
+      "docNo": "法释〔2020〕26号"
+    },
+    {
+      "id": "interp_labor_2_2025",
+      "kind": "interp",
+      "shortTitle": "劳动争议解释（二）",
+      "publisher": "flk",
+      "flk": "ff80818198a7eafa0199329bcc11687f",
+      "aliases": [
+        "劳动争议解释（二）",
+        "劳动争议司法解释（二）",
+        "劳动争议案件解释（二）"
+      ],
+      "fullTitle": "最高人民法院关于审理劳动争议案件适用法律问题的解释（二）",
+      "effectiveFrom": "2025-09-01",
+      "promulgatedAt": "2025-07-31",
+      "docNo": "法释〔2025〕12号"
+    },
+    {
+      "id": "law_criminal",
+      "kind": "law",
+      "shortTitle": "中华人民共和国刑法",
+      "publisher": "flk",
+      "flk": "ff808181796a636a0179822a19640c92",
+      "note": "国家法律法规数据库现行文本为 2020 年 12 月修正文本（含修正案十一）；刑法修正案（十二）另行收录，涉及第一百六十五、一百六十六、一百六十九、三百八十七、三百九十、三百九十一、三百九十三条，引用前请对照。",
+      "aliases": [
+        "刑法"
+      ],
+      "fullTitle": "中华人民共和国刑法",
+      "effectiveFrom": "2021-03-01",
+      "promulgatedAt": "2020-12-26"
+    },
+    {
+      "id": "law_criminal_amend_12",
+      "kind": "law",
+      "shortTitle": "刑法修正案（十二）",
+      "publisher": "flk",
+      "flk": "ff8081818c3ce31f018cb6a6bc412f55",
+      "parse": "enumerated",
+      "aliases": [
+        "刑法修正案（十二）",
+        "刑修十二"
+      ],
+      "fullTitle": "中华人民共和国刑法修正案（十二）",
+      "effectiveFrom": "2024-03-01",
+      "promulgatedAt": "2023-12-29"
+    },
+    {
+      "id": "law_criminal_procedure",
+      "kind": "proc",
+      "shortTitle": "中华人民共和国刑事诉讼法",
+      "publisher": "flk",
+      "flk": "ff8080816f135f46016f1d1b81b01351",
+      "aliases": [
+        "刑事诉讼法",
+        "刑诉法"
+      ],
+      "fullTitle": "中华人民共和国刑事诉讼法",
+      "effectiveFrom": "2018-10-26",
+      "promulgatedAt": "2018-10-26"
+    },
+    {
+      "id": "interp_criminal_procedure_2021",
+      "kind": "interp",
+      "shortTitle": "适用《刑事诉讼法》的解释",
+      "publisher": "flk",
+      "flk": "ff8081817b969375017b9b912cd009dc",
+      "aliases": [
+        "刑诉解释",
+        "刑诉法解释",
+        "刑事诉讼法解释"
+      ],
+      "fullTitle": "最高人民法院关于适用《中华人民共和国刑事诉讼法》的解释",
+      "effectiveFrom": "2021-03-01",
+      "promulgatedAt": "2021-01-26",
+      "docNo": "法释〔2021〕1号"
+    },
+    {
+      "id": "law_admin_litigation",
+      "kind": "proc",
+      "shortTitle": "中华人民共和国行政诉讼法",
+      "publisher": "flk",
+      "flk": "2c909fdd678bf17901678bf858550a0f",
+      "aliases": [
+        "行政诉讼法",
+        "行诉法"
+      ],
+      "fullTitle": "中华人民共和国行政诉讼法",
+      "effectiveFrom": "2017-07-01",
+      "promulgatedAt": "2017-06-27"
+    },
+    {
+      "id": "interp_admin_litigation_2018",
+      "kind": "interp",
+      "shortTitle": "适用《行政诉讼法》的解释",
+      "publisher": "flk",
+      "flk": "2c90e5ba65c68cf70167f29d0e604ec4",
+      "aliases": [
+        "行诉解释",
+        "行诉法解释",
+        "行政诉讼法解释"
+      ],
+      "fullTitle": "最高人民法院关于适用《中华人民共和国行政诉讼法》的解释",
+      "effectiveFrom": "2018-02-08",
+      "promulgatedAt": "2018-02-06",
+      "docNo": "法释〔2018〕1号"
+    },
+    {
+      "id": "law_admin_reconsideration",
+      "kind": "law",
+      "shortTitle": "中华人民共和国行政复议法",
+      "publisher": "flk",
+      "flk": "ff8081818a21e6c3018a508d491a0c98",
+      "aliases": [
+        "行政复议法",
+        "复议法"
+      ],
+      "fullTitle": "中华人民共和国行政复议法",
+      "effectiveFrom": "2024-01-01",
+      "promulgatedAt": "2023-09-01"
+    },
+    {
+      "id": "law_admin_penalty",
+      "kind": "law",
+      "shortTitle": "中华人民共和国行政处罚法",
+      "publisher": "flk",
+      "flk": "ff8080817703add20177373df6a43e33",
+      "aliases": [
+        "行政处罚法",
+        "行罚法"
+      ],
+      "fullTitle": "中华人民共和国行政处罚法",
+      "effectiveFrom": "2021-07-15",
+      "promulgatedAt": "2021-01-22"
+    },
+    {
+      "id": "law_patent",
+      "kind": "law",
+      "shortTitle": "中华人民共和国专利法",
+      "publisher": "flk",
+      "flk": "ff808081752b7d430175e4651cbd1547",
+      "aliases": [
+        "专利法"
+      ],
+      "fullTitle": "中华人民共和国专利法",
+      "effectiveFrom": "2021-06-01",
+      "promulgatedAt": "2020-10-17"
+    },
+    {
+      "id": "interp_patent_2020",
+      "kind": "interp",
+      "shortTitle": "专利纠纷案件适用法律规定",
+      "publisher": "flk",
+      "flk": "ff808181799df4000179ad2437231456",
+      "aliases": [
+        "专利纠纷规定",
+        "专利纠纷解释",
+        "专利解释"
+      ],
+      "fullTitle": "最高人民法院关于审理专利纠纷案件适用法律问题的若干规定",
+      "effectiveFrom": "2021-01-01",
+      "promulgatedAt": "2020-12-29"
+    },
+    {
+      "id": "interp_company_1",
+      "kind": "interp",
+      "shortTitle": "公司法解释（一）",
+      "publisher": "flk",
+      "flk": "ff8081818a1cb709018acf819b8f452f",
+      "aliases": [
+        "公司法解释（一）",
+        "公司法司法解释（一）",
+        "公司法规定（一）"
+      ],
+      "fullTitle": "最高人民法院关于适用《中华人民共和国公司法》若干问题的规定（一）",
+      "effectiveFrom": "2014-03-01",
+      "promulgatedAt": "2014-02-20"
+    },
+    {
+      "id": "interp_company_2",
+      "kind": "interp",
+      "shortTitle": "公司法解释（二）",
+      "publisher": "flk",
+      "flk": "ff808181799df6140179ac069a281a27",
+      "aliases": [
+        "公司法解释（二）",
+        "公司法司法解释（二）",
+        "公司法规定（二）"
+      ],
+      "fullTitle": "最高人民法院关于适用《中华人民共和国公司法》若干问题的规定（二）",
+      "effectiveFrom": "2021-01-01",
+      "promulgatedAt": "2020-12-29"
+    },
+    {
+      "id": "interp_company_3",
+      "kind": "interp",
+      "shortTitle": "公司法解释（三）",
+      "publisher": "flk",
+      "flk": "ff808181799def980179ac07a9ca117c",
+      "aliases": [
+        "公司法解释（三）",
+        "公司法司法解释（三）",
+        "公司法规定（三）"
+      ],
+      "fullTitle": "最高人民法院关于适用《中华人民共和国公司法》若干问题的规定（三）",
+      "effectiveFrom": "2021-01-01",
+      "promulgatedAt": "2020-12-29"
+    },
+    {
+      "id": "interp_company_4",
+      "kind": "interp",
+      "shortTitle": "公司法解释（四）",
+      "publisher": "flk",
+      "flk": "ff808181799df4000179ac08cb701145",
+      "aliases": [
+        "公司法解释（四）",
+        "公司法司法解释（四）",
+        "公司法规定（四）"
+      ],
+      "fullTitle": "最高人民法院关于适用《中华人民共和国公司法》若干问题的规定（四）",
+      "effectiveFrom": "2021-01-01",
+      "promulgatedAt": "2020-12-29"
+    },
+    {
+      "id": "interp_company_5",
+      "kind": "interp",
+      "shortTitle": "公司法解释（五）",
+      "publisher": "flk",
+      "flk": "ff808181799df4000179ac1ef1b1115c",
+      "aliases": [
+        "公司法解释（五）",
+        "公司法司法解释（五）",
+        "公司法规定（五）"
+      ],
+      "fullTitle": "最高人民法院关于适用《中华人民共和国公司法》若干问题的规定（五）",
+      "effectiveFrom": "2021-01-01",
+      "promulgatedAt": "2020-12-29"
+    },
+    {
+      "id": "law_insurance",
+      "kind": "law",
+      "shortTitle": "中华人民共和国保险法",
+      "publisher": "flk",
+      "flk": "2c909fdd678bf17901678bf7c4060811",
+      "aliases": [
+        "保险法"
+      ],
+      "fullTitle": "中华人民共和国保险法",
+      "effectiveFrom": "2015-04-24",
+      "promulgatedAt": "2015-04-24"
+    },
+    {
+      "id": "interp_insurance_2",
+      "kind": "interp",
+      "shortTitle": "保险法解释（二）",
+      "publisher": "flk",
+      "flk": "ff808181799def980179ac02b05c115a",
+      "aliases": [
+        "保险法解释（二）",
+        "保险法司法解释（二）"
+      ],
+      "fullTitle": "最高人民法院关于适用《中华人民共和国保险法》若干问题的解释（二）",
+      "effectiveFrom": "2021-01-01",
+      "promulgatedAt": "2020-12-29"
+    },
+    {
+      "id": "interp_insurance_3",
+      "kind": "interp",
+      "shortTitle": "保险法解释（三）",
+      "publisher": "flk",
+      "flk": "ff808181799df4000179ac03d7f21115",
+      "aliases": [
+        "保险法解释（三）",
+        "保险法司法解释（三）"
+      ],
+      "fullTitle": "最高人民法院关于适用《中华人民共和国保险法》若干问题的解释（三）",
+      "effectiveFrom": "2021-01-01",
+      "promulgatedAt": "2020-12-29"
+    },
+    {
+      "id": "interp_insurance_4",
+      "kind": "interp",
+      "shortTitle": "保险法解释（四）",
+      "publisher": "flk",
+      "flk": "ff808181799def980179ac050b09116a",
+      "aliases": [
+        "保险法解释（四）",
+        "保险法司法解释（四）"
+      ],
+      "fullTitle": "最高人民法院关于适用《中华人民共和国保险法》若干问题的解释（四）",
+      "effectiveFrom": "2021-01-01",
+      "promulgatedAt": "2020-12-29"
+    },
+    {
+      "id": "law_negotiable_instruments",
+      "kind": "law",
+      "shortTitle": "中华人民共和国票据法",
+      "publisher": "flk",
+      "flk": "2c909fdd678bf17901678bf62b2a02df",
+      "aliases": [
+        "票据法"
+      ],
+      "fullTitle": "中华人民共和国票据法",
+      "effectiveFrom": "2004-08-28",
+      "promulgatedAt": "2004-08-28"
+    },
+    {
+      "id": "law_securities",
+      "kind": "law",
+      "shortTitle": "中华人民共和国证券法",
+      "publisher": "flk",
+      "flk": "ff80808171e9e18101727e32b94d7de6",
+      "aliases": [
+        "证券法"
+      ],
+      "fullTitle": "中华人民共和国证券法",
+      "effectiveFrom": "2020-03-01",
+      "promulgatedAt": "2019-12-28"
+    },
+    {
+      "id": "reg_litigation_fees",
+      "kind": "proc",
+      "shortTitle": "诉讼费用交纳办法",
+      "publisher": "flk",
+      "flk": "ff8080816f3e98bd016f41e1395a015f",
+      "aliases": [
+        "诉讼费用交纳办法",
+        "诉讼费办法",
+        "诉费办法"
+      ],
+      "fullTitle": "诉讼费用交纳办法",
+      "promulgatedAt": "2006-12-19"
+    },
+    {
+      "id": "interp_exec_objection",
+      "kind": "interp",
+      "shortTitle": "执行异议和复议案件规定",
+      "publisher": "flk",
+      "flk": "ff80818179f5d2480179fa3b2d930427",
+      "aliases": [
+        "执行异议复议规定",
+        "执行异议规定",
+        "异议复议规定"
+      ],
+      "fullTitle": "最高人民法院关于人民法院办理执行异议和复议案件若干问题的规定",
+      "effectiveFrom": "2021-01-01",
+      "promulgatedAt": "2020-12-29"
+    },
+    {
+      "id": "interp_exec_objection_suit_2025",
+      "kind": "interp",
+      "shortTitle": "执行异议之诉解释",
+      "publisher": "flk",
+      "flk": "ff80818198a7ecd40198ac61fee71f10",
+      "aliases": [
+        "执行异议之诉解释",
+        "执异之诉解释"
+      ],
+      "fullTitle": "最高人民法院关于审理执行异议之诉案件适用法律问题的解释",
+      "effectiveFrom": "2025-07-24",
+      "promulgatedAt": "2025-07-23",
+      "docNo": "法释〔2025〕10号"
+    },
+    {
+      "id": "interp_preservation",
+      "kind": "interp",
+      "shortTitle": "财产保全案件规定",
+      "publisher": "flk",
+      "flk": "ff80818179f5d3e70179fa38437303ef",
+      "aliases": [
+        "财产保全规定",
+        "保全规定"
+      ],
+      "fullTitle": "最高人民法院关于人民法院办理财产保全案件若干问题的规定",
+      "effectiveFrom": "2021-01-01",
+      "promulgatedAt": "2020-12-29"
+    },
+    {
+      "id": "interp_seizure",
+      "kind": "interp",
+      "shortTitle": "民事执行查封扣押冻结规定",
+      "publisher": "flk",
+      "flk": "ff80818179f5d3e70179fa4136fb0457",
+      "aliases": [
+        "查扣冻规定",
+        "查封扣押冻结规定"
+      ],
+      "fullTitle": "最高人民法院关于人民法院民事执行中查封、扣押、冻结财产的规定",
+      "effectiveFrom": "2021-01-01",
+      "promulgatedAt": "2020-12-29"
+    },
+    {
+      "id": "interp_exec_parties",
+      "kind": "interp",
+      "shortTitle": "执行变更追加当事人规定",
+      "publisher": "flk",
+      "flk": "ff80818179f5d52f0179fa3029fe0647",
+      "aliases": [
+        "变更追加规定",
+        "变更追加当事人规定",
+        "追加被执行人规定"
+      ],
+      "fullTitle": "最高人民法院关于民事执行中变更、追加当事人若干问题的规定",
+      "effectiveFrom": "2021-01-01",
+      "promulgatedAt": "2020-12-29"
+    },
+    {
+      "id": "interp_limitation_2020",
+      "kind": "interp",
+      "shortTitle": "诉讼时效规定",
+      "fullTitle": "最高人民法院关于审理民事案件适用诉讼时效制度若干问题的规定",
+      "publisher": "auto",
+      "flk": "ff808181799def980179b09931031825",
+      "aliases": [
+        "诉讼时效规定",
+        "诉讼时效司法解释",
+        "诉讼时效解释"
+      ],
+      "promulgatedAt": "2020-12-29",
+      "effectiveFrom": "2021-01-01",
+      "url": "https://ipc.court.gov.cn/zh-cn/news/view-6226.html",
+      "edition": "2020年12月23日",
+      "docNo": "法释〔2020〕17号"
+    },
+    {
+      "id": "interp_state_land_2020",
+      "kind": "interp",
+      "shortTitle": "国有土地使用权合同解释",
+      "fullTitle": "最高人民法院关于审理涉及国有土地使用权合同纠纷案件适用法律问题的解释",
+      "publisher": "flk",
+      "flk": "ff808181799df4000179b09d7fb4181e",
+      "aliases": [
+        "国有土地使用权合同解释",
+        "土地使用权合同解释"
+      ],
+      "promulgatedAt": "2020-12-29",
+      "effectiveFrom": "2021-01-01"
+    },
+    {
+      "id": "interp_food_drug_2021",
+      "kind": "interp",
+      "shortTitle": "食品药品纠纷规定",
+      "fullTitle": "最高人民法院关于审理食品药品纠纷案件适用法律若干问题的规定",
+      "publisher": "flk",
+      "flk": "ff8081817e8f99c0017e9af07ac66ce5",
+      "aliases": [
+        "食品药品纠纷规定",
+        "食药纠纷规定",
+        "食品药品纠纷解释"
+      ],
+      "promulgatedAt": "2021-11-18",
+      "effectiveFrom": "2021-12-01"
+    },
+    {
+      "id": "interp_food_drug_punitive_2024",
+      "kind": "interp",
+      "shortTitle": "食品药品惩罚性赔偿解释",
+      "publisher": "auto",
+      "flk": "ff80818192289516019240c1c890324a",
+      "aliases": [
+        "食品药品惩罚性赔偿解释",
+        "食药惩罚性赔偿解释"
+      ],
+      "url": "https://www.court.gov.cn/fabu/xiangqing/440841.html",
+      "edition": "法释〔2024〕9号",
+      "fullTitle": "最高人民法院关于审理食品药品惩罚性赔偿纠纷案件适用法律若干问题的解释"
+    },
+    {
+      "id": "interp_bank_card_2021",
+      "kind": "interp",
+      "shortTitle": "银行卡纠纷规定",
+      "fullTitle": "最高人民法院关于审理银行卡民事纠纷案件若干问题的规定",
+      "publisher": "auto",
+      "flk": "ff8081817b96962b017b9bb009c50c6a",
+      "aliases": [
+        "银行卡纠纷规定",
+        "银行卡规定"
+      ],
+      "promulgatedAt": "2021-05-24",
+      "effectiveFrom": "2021-05-25",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/304771.html",
+      "edition": "法释〔2021〕10号"
+    },
+    {
+      "id": "interp_independent_guarantee_2020",
+      "kind": "interp",
+      "shortTitle": "独立保函规定",
+      "fullTitle": "最高人民法院关于审理独立保函纠纷案件若干问题的规定",
+      "publisher": "flk",
+      "flk": "ff808181799df4000179abddf50b100d",
+      "aliases": [
+        "独立保函规定",
+        "保函规定"
+      ],
+      "promulgatedAt": "2020-12-29",
+      "effectiveFrom": "2021-01-01"
+    },
+    {
+      "id": "interp_tourism_2020",
+      "kind": "interp",
+      "shortTitle": "旅游纠纷规定",
+      "fullTitle": "最高人民法院关于审理旅游纠纷案件适用法律若干问题的规定",
+      "publisher": "flk",
+      "flk": "ff808181799df4000179b095de1617d5",
+      "aliases": [
+        "旅游纠纷规定",
+        "旅游纠纷解释"
+      ],
+      "promulgatedAt": "2020-12-29",
+      "effectiveFrom": "2021-01-01"
+    },
+    {
+      "id": "law_construction",
+      "kind": "law",
+      "shortTitle": "中华人民共和国建筑法",
+      "fullTitle": "中华人民共和国建筑法",
+      "publisher": "flk",
+      "flk": "ff8080816f135f46016f21740ae61b10",
+      "aliases": [
+        "建筑法"
+      ],
+      "promulgatedAt": "2019-04-23",
+      "effectiveFrom": "2019-04-23",
+      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入",
+      "edition": "2019年4月23日"
+    },
+    {
+      "id": "law_urban_real_estate",
+      "kind": "law",
+      "shortTitle": "中华人民共和国城市房地产管理法",
+      "fullTitle": "中华人民共和国城市房地产管理法",
+      "publisher": "flk",
+      "flk": "ff8080816f3cbb3c016f462c6cc8280c",
+      "aliases": [
+        "城市房地产管理法",
+        "房地产管理法"
+      ],
+      "promulgatedAt": "2019-08-26",
+      "effectiveFrom": "2020-01-01",
+      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入",
+      "edition": "2019年8月26日"
+    },
+    {
+      "id": "law_bidding",
+      "kind": "law",
+      "shortTitle": "中华人民共和国招标投标法",
+      "fullTitle": "中华人民共和国招标投标法",
+      "publisher": "flk",
+      "flk": "2c909fdd678bf17901678bf88f170b31",
+      "aliases": [
+        "招标投标法",
+        "招投标法"
+      ],
+      "promulgatedAt": "2017-12-27",
+      "effectiveFrom": "2017-12-28",
+      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入",
+      "edition": "2017年12月27日"
+    },
+    {
+      "id": "reg_bidding_impl",
+      "kind": "reg",
+      "shortTitle": "招标投标法实施条例",
+      "fullTitle": "中华人民共和国招标投标法实施条例",
+      "publisher": "auto",
+      "flk": "ff8080816f3cbb3c016f410aac441307",
+      "aliases": [
+        "招标投标法实施条例",
+        "招投标法实施条例"
+      ],
+      "promulgatedAt": "2019-03-02",
+      "url": "https://www.gov.cn/gongbao/content/2019/content_5468831.htm",
+      "edition": "2019年3月2日",
+      "effectiveFrom": "2019-03-02"
+    },
+    {
+      "id": "reg_migrant_wages",
+      "kind": "reg",
+      "shortTitle": "保障农民工工资支付条例",
+      "fullTitle": "保障农民工工资支付条例",
+      "publisher": "auto",
+      "flk": "ff808081774c7a3d01776c41674315b2",
+      "aliases": [
+        "保障农民工工资支付条例",
+        "农民工工资支付条例",
+        "农民工工资条例"
+      ],
+      "promulgatedAt": "2019-12-30",
+      "effectiveFrom": "2020-05-01",
+      "url": "https://www.gov.cn/zhengce/zhengceku/2020-01/07/content_5467278.htm",
+      "edition": "国令第724号"
+    },
+    {
+      "id": "interp_company_time_2024",
+      "kind": "interp",
+      "shortTitle": "公司法时间效力规定",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国公司法》时间效力的若干规定",
+      "publisher": "auto",
+      "flk": "ff8081819150444501916e8c37764524",
+      "aliases": [
+        "公司法时间效力规定",
+        "公司法时间效力解释",
+        "新公司法时间效力规定"
+      ],
+      "promulgatedAt": "2024-06-29",
+      "effectiveFrom": "2024-07-01",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/436481.html",
+      "edition": "法释〔2024〕7号"
+    },
+    {
+      "id": "reg_market_entity_registration",
+      "kind": "reg",
+      "shortTitle": "市场主体登记管理条例",
+      "fullTitle": "中华人民共和国市场主体登记管理条例",
+      "publisher": "auto",
+      "flk": "ff8081817b63b679017b7b2085953607",
+      "aliases": [
+        "市场主体登记管理条例",
+        "市场主体登记条例"
+      ],
+      "promulgatedAt": "2021-07-27",
+      "effectiveFrom": "2022-03-01",
+      "url": "https://www.gov.cn/zhengce/zhengceku/2021-08/24/content_5632964.htm",
+      "edition": "国令第746号"
+    },
+    {
+      "id": "interp_bankruptcy_1",
+      "kind": "interp",
+      "shortTitle": "破产法解释（一）",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国企业破产法》若干问题的规定（一）",
+      "publisher": "auto",
+      "flk": "402881e45ffbbe41015ffbf0370a025c",
+      "aliases": [
+        "破产法解释（一）",
+        "企业破产法解释（一）",
+        "破产法司法解释（一）"
+      ],
+      "promulgatedAt": "2011-09-09",
+      "effectiveFrom": "2011-09-26",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/3158.html",
+      "edition": "法释〔2011〕22号"
+    },
+    {
+      "id": "interp_bankruptcy_2",
+      "kind": "interp",
+      "shortTitle": "破产法解释（二）",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国企业破产法》若干问题的规定（二）",
+      "publisher": "flk",
+      "flk": "ff808181799df4000179ac1fec26115e",
+      "aliases": [
+        "破产法解释（二）",
+        "企业破产法解释（二）",
+        "破产法司法解释（二）"
+      ],
+      "promulgatedAt": "2020-12-29",
+      "effectiveFrom": "2021-01-01"
+    },
+    {
+      "id": "interp_bankruptcy_3",
+      "kind": "interp",
+      "shortTitle": "破产法解释（三）",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国企业破产法》若干问题的规定（三）",
+      "publisher": "flk",
+      "flk": "ff808181799df6140179ac2131981a99",
+      "aliases": [
+        "破产法解释（三）",
+        "企业破产法解释（三）",
+        "破产法司法解释（三）"
+      ],
+      "promulgatedAt": "2020-12-29",
+      "effectiveFrom": "2021-01-01"
+    },
+    {
+      "id": "interp_securities_misrep_2022",
+      "kind": "interp",
+      "shortTitle": "证券虚假陈述规定",
+      "fullTitle": "最高人民法院关于审理证券市场虚假陈述侵权民事赔偿案件的若干规定",
+      "publisher": "auto",
+      "flk": "ff80818181cdd7a70181d2930fd1225a",
+      "aliases": [
+        "证券虚假陈述规定",
+        "虚假陈述规定",
+        "虚假陈述司法解释"
+      ],
+      "promulgatedAt": "2022-01-21",
+      "effectiveFrom": "2022-01-22",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/343221.html",
+      "edition": "法释〔2022〕2号"
+    },
+    {
+      "id": "interp_negotiable_2020",
+      "kind": "interp",
+      "shortTitle": "票据纠纷规定",
+      "fullTitle": "最高人民法院关于审理票据纠纷案件若干问题的规定",
+      "publisher": "flk",
+      "flk": "ff808181799df4000179abe7d93f1081",
+      "aliases": [
+        "票据纠纷规定",
+        "票据规定"
+      ],
+      "promulgatedAt": "2020-12-29",
+      "effectiveFrom": "2021-01-01"
+    },
+    {
+      "id": "law_foreign_investment",
+      "kind": "law",
+      "shortTitle": "中华人民共和国外商投资法",
+      "fullTitle": "中华人民共和国外商投资法",
+      "publisher": "flk",
+      "flk": "ff8080816f135f46016f1d5318af145e",
+      "aliases": [
+        "外商投资法",
+        "外资法"
+      ],
+      "promulgatedAt": "2019-03-15",
+      "effectiveFrom": "2020-01-01"
+    },
+    {
+      "id": "reg_foreign_investment_impl",
+      "kind": "reg",
+      "shortTitle": "外商投资法实施条例",
+      "fullTitle": "中华人民共和国外商投资法实施条例",
+      "publisher": "auto",
+      "flk": "ff808081774c7a3d01776c5280141612",
+      "aliases": [
+        "外商投资法实施条例"
+      ],
+      "promulgatedAt": "2019-12-26",
+      "effectiveFrom": "2020-01-01",
+      "url": "https://www.gov.cn/zhengce/zhengceku/2019-12/31/content_5465449.htm",
+      "edition": "国令第723号"
+    },
+    {
+      "id": "reg_paid_leave",
+      "kind": "reg",
+      "shortTitle": "职工带薪年休假条例",
+      "fullTitle": "职工带薪年休假条例",
+      "publisher": "auto",
+      "flk": "ff8080816f3e98bd016f420b9b460371",
+      "aliases": [
+        "职工带薪年休假条例",
+        "带薪年休假条例",
+        "年休假条例"
+      ],
+      "promulgatedAt": "2007-12-14",
+      "url": "https://www.gov.cn/zhengce/zhengceku/2008-03/28/content_6636.htm",
+      "edition": "国令第514号"
+    },
+    {
+      "id": "reg_female_workers",
+      "kind": "reg",
+      "shortTitle": "女职工劳动保护特别规定",
+      "fullTitle": "女职工劳动保护特别规定",
+      "publisher": "auto",
+      "flk": "ff8080816f3cbb3c016f410f1ed51451",
+      "aliases": [
+        "女职工劳动保护特别规定",
+        "女职工保护规定"
+      ],
+      "promulgatedAt": "2012-04-28",
+      "url": "https://www.gov.cn/zhengce/zhengceku/2012-05/07/content_6584.htm",
+      "edition": "国令第619号",
+      "effectiveFrom": "2012-04-28"
+    },
+    {
+      "id": "reg_patent_impl_2023",
+      "kind": "reg",
+      "shortTitle": "专利法实施细则",
+      "fullTitle": "中华人民共和国专利法实施细则",
+      "publisher": "auto",
+      "flk": "ff8081818d736dae018dc5182f306c14",
+      "aliases": [
+        "专利法实施细则"
+      ],
+      "promulgatedAt": "2023-12-11",
+      "effectiveFrom": "2024-01-20",
+      "url": "https://ipc.court.gov.cn/zh-cn/news/view-6240.html",
+      "edition": "2023年12月11日",
+      "docNo": "国令第769号"
+    },
+    {
+      "id": "reg_trademark_impl",
+      "kind": "reg",
+      "shortTitle": "商标法实施条例",
+      "fullTitle": "中华人民共和国商标法实施条例",
+      "publisher": "auto",
+      "flk": "ff8080816f3e9784016f424ff3ad04e9",
+      "aliases": [
+        "商标法实施条例"
+      ],
+      "promulgatedAt": "2014-04-29",
+      "url": "https://www.gov.cn/zhengce/zhengceku/2014-04/30/content_8792.htm",
+      "edition": "国令第651号"
+    },
+    {
+      "id": "reg_copyright_impl",
+      "kind": "reg",
+      "shortTitle": "著作权法实施条例",
+      "fullTitle": "中华人民共和国著作权法实施条例",
+      "publisher": "flk",
+      "flk": "ff8080816f3cbb3c016f4098806604fc",
+      "aliases": [
+        "著作权法实施条例"
+      ],
+      "promulgatedAt": "2013-01-30"
+    },
+    {
+      "id": "interp_ip_punitive_2026",
+      "kind": "interp",
+      "shortTitle": "知识产权惩罚性赔偿解释",
+      "publisher": "auto",
+      "flk": "ff8081819e48b44c019e638a4f7b7028",
+      "aliases": [
+        "知识产权惩罚性赔偿解释",
+        "知产惩罚性赔偿解释",
+        "惩罚性赔偿解释"
+      ],
+      "url": "https://www.court.gov.cn/fabu/xiangqing/497911.html",
+      "edition": "法释〔2026〕7号",
+      "fullTitle": "最高人民法院关于审理侵害知识产权民事案件适用惩罚性赔偿的解释"
+    },
+    {
+      "id": "interp_trademark_civil_2020",
+      "kind": "interp",
+      "shortTitle": "商标民事纠纷解释",
+      "fullTitle": "最高人民法院关于审理商标民事纠纷案件适用法律若干问题的解释",
+      "publisher": "flk",
+      "flk": "ff808181799df6140179ad1b6bba2206",
+      "aliases": [
+        "商标民事纠纷解释",
+        "商标纠纷解释",
+        "商标民事解释"
+      ],
+      "promulgatedAt": "2020-12-29",
+      "effectiveFrom": "2021-01-01"
+    },
+    {
+      "id": "interp_copyright_civil_2020",
+      "kind": "interp",
+      "shortTitle": "著作权民事纠纷解释",
+      "fullTitle": "最高人民法院关于审理著作权民事纠纷案件适用法律若干问题的解释",
+      "publisher": "auto",
+      "flk": "ff808181799df4000179ad239f441454",
+      "aliases": [
+        "著作权民事纠纷解释",
+        "著作权纠纷解释",
+        "著作权解释"
+      ],
+      "promulgatedAt": "2020-12-29",
+      "effectiveFrom": "2026-09-01",
+      "url": "https://ipc.court.gov.cn/zh-cn/news/view-6242.html",
+      "edition": "2026年5月25日"
+    },
+    {
+      "id": "interp_patent_infringement_1",
+      "kind": "interp",
+      "shortTitle": "专利侵权解释（一）",
+      "fullTitle": "最高人民法院关于审理侵犯专利权纠纷案件应用法律若干问题的解释",
+      "publisher": "auto",
+      "flk": "402881e46000e2790160017031bc04b0",
+      "aliases": [
+        "专利侵权解释（一）",
+        "侵犯专利权解释（一）",
+        "专利侵权司法解释（一）"
+      ],
+      "promulgatedAt": "2009-12-28",
+      "effectiveFrom": "2010-01-01",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/1.html",
+      "edition": "法释〔2009〕21号"
+    },
+    {
+      "id": "interp_patent_infringement_2",
+      "kind": "interp",
+      "shortTitle": "专利侵权解释（二）",
+      "fullTitle": "最高人民法院关于审理侵犯专利权纠纷案件应用法律若干问题的解释（二）",
+      "publisher": "auto",
+      "flk": "ff808181799df6140179ad1751a3218f",
+      "aliases": [
+        "专利侵权解释（二）",
+        "侵犯专利权解释（二）",
+        "专利侵权司法解释（二）"
+      ],
+      "promulgatedAt": "2020-12-29",
+      "effectiveFrom": "2021-01-01",
+      "url": "https://ipc.court.gov.cn/zh-cn/news/view-6238.html",
+      "edition": "2020年12月23日",
+      "docNo": "法释〔2020〕19号"
+    },
+    {
+      "id": "interp_anti_unfair_2022",
+      "kind": "interp",
+      "shortTitle": "反不正当竞争法解释",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国反不正当竞争法》若干问题的解释",
+      "publisher": "auto",
+      "flk": "ff80818181cdd7a70181d7e56efb41b3",
+      "aliases": [
+        "反不正当竞争法解释",
+        "反法解释",
+        "不正当竞争解释"
+      ],
+      "promulgatedAt": "2022-03-16",
+      "effectiveFrom": "2022-03-20",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/351291.html",
+      "edition": "法释〔2022〕9号"
+    },
+    {
+      "id": "rule_procuratorate_criminal_2019",
+      "kind": "proc",
+      "shortTitle": "人民检察院刑事诉讼规则",
+      "fullTitle": "人民检察院刑事诉讼规则",
+      "publisher": "flk",
+      "flk": "ff808081713927d10171c3d3ff501ccf",
+      "aliases": [
+        "人民检察院刑事诉讼规则",
+        "检察院刑事诉讼规则",
+        "高检规则"
+      ],
+      "promulgatedAt": "2019-12-30",
+      "effectiveFrom": "2019-12-30"
+    },
+    {
+      "id": "law_public_security_penalty",
+      "kind": "law",
+      "shortTitle": "中华人民共和国治安管理处罚法",
+      "fullTitle": "中华人民共和国治安管理处罚法",
+      "publisher": "flk",
+      "flk": "ff80818197af9ccc0197b159c38a0408",
+      "aliases": [
+        "治安管理处罚法",
+        "治安处罚法"
+      ],
+      "promulgatedAt": "2025-06-27",
+      "effectiveFrom": "2026-01-01",
+      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入",
+      "edition": "本法自2026年1月1日起施行"
+    },
+    {
+      "id": "interp_fraud_2011",
+      "kind": "interp",
+      "shortTitle": "诈骗刑事案件解释",
+      "fullTitle": "最高人民法院、最高人民检察院关于办理诈骗刑事案件具体应用法律若干问题的解释",
+      "publisher": "auto",
+      "flk": "2c90e5bb65c68cfd0167f3a560c5509a",
+      "aliases": [
+        "诈骗解释",
+        "诈骗罪解释",
+        "诈骗刑事案件解释"
+      ],
+      "promulgatedAt": "2011-03-01",
+      "effectiveFrom": "2011-04-08",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/2486.html",
+      "edition": "法释〔2011〕7号"
+    },
+    {
+      "id": "interp_theft_2013",
+      "kind": "interp",
+      "shortTitle": "盗窃刑事案件解释",
+      "fullTitle": "最高人民法院、最高人民检察院关于办理盗窃刑事案件适用法律若干问题的解释",
+      "publisher": "auto",
+      "flk": "402881e45ffb0c10015ffb29d55e009d",
+      "aliases": [
+        "盗窃解释",
+        "盗窃罪解释",
+        "盗窃刑事案件解释"
+      ],
+      "promulgatedAt": "2013-04-02",
+      "effectiveFrom": "2013-04-04",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/5228.html",
+      "edition": "法释〔2013〕8号"
+    },
+    {
+      "id": "interp_corruption_2016",
+      "kind": "interp",
+      "shortTitle": "贪污贿赂刑事案件解释",
+      "fullTitle": "最高人民法院、最高人民检察院关于办理贪污贿赂刑事案件适用法律若干问题的解释",
+      "publisher": "auto",
+      "flk": "402881e45ffbbe41015ffbc6554b0027",
+      "aliases": [
+        "贪污贿赂解释",
+        "贪贿解释",
+        "贪污贿赂刑事案件解释"
+      ],
+      "promulgatedAt": "2016-04-18",
+      "effectiveFrom": "2016-04-18",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/19612.html",
+      "edition": "法释〔2016〕9号"
+    },
+    {
+      "id": "interp_cyber_crime_2019",
+      "kind": "interp",
+      "shortTitle": "信息网络犯罪解释",
+      "fullTitle": "最高人民法院、最高人民检察院关于办理非法利用信息网络、帮助信息网络犯罪活动等刑事案件适用法律若干问题的解释",
+      "publisher": "auto",
+      "flk": "ff8080816f3e9784016f41c935a90097",
+      "aliases": [
+        "信息网络犯罪解释",
+        "帮信解释",
+        "帮信罪解释"
+      ],
+      "promulgatedAt": "2019-10-21",
+      "effectiveFrom": "2019-11-01",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/193711.html",
+      "edition": "法释〔2019〕15号"
+    },
+    {
+      "id": "interp_production_safety_1",
+      "kind": "interp",
+      "shortTitle": "危害生产安全刑事案件解释",
+      "fullTitle": "最高人民法院、最高人民检察院关于办理危害生产安全刑事案件适用法律若干问题的解释",
+      "publisher": "auto",
+      "flk": "402881e45ffb5c4c015ffb805bcf034c",
+      "aliases": [
+        "危害生产安全刑事案件解释",
+        "危害生产安全解释"
+      ],
+      "promulgatedAt": "2015-12-14",
+      "effectiveFrom": "2015-12-16",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/16326.html",
+      "edition": "法释〔2015〕22号"
+    },
+    {
+      "id": "interp_production_safety_2",
+      "kind": "interp",
+      "shortTitle": "危害生产安全刑事案件解释（二）",
+      "fullTitle": "最高人民法院、最高人民检察院关于办理危害生产安全刑事案件适用法律若干问题的解释（二）",
+      "publisher": "auto",
+      "flk": "ff808181862ee02d01863a5ee86d3c4e",
+      "aliases": [
+        "危害生产安全刑事案件解释（二）",
+        "危害生产安全解释（二）"
+      ],
+      "promulgatedAt": "2022-12-15",
+      "effectiveFrom": "2022-12-19",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/383561.html",
+      "edition": "法释〔2022〕19号"
+    },
+    {
+      "id": "reg_gov_info_disclosure",
+      "kind": "reg",
+      "shortTitle": "政府信息公开条例",
+      "fullTitle": "中华人民共和国政府信息公开条例",
+      "publisher": "auto",
+      "flk": "ff8080816f3e98bd016f41f2862e0211",
+      "aliases": [
+        "政府信息公开条例",
+        "信息公开条例"
+      ],
+      "promulgatedAt": "2019-04-03",
+      "effectiveFrom": "2019-05-15",
+      "url": "https://www.gov.cn/zhengce/zhengceku/2019-04/15/content_5382991.htm",
+      "edition": "国令第711号"
+    },
+    {
+      "id": "law_state_compensation",
+      "kind": "law",
+      "shortTitle": "中华人民共和国国家赔偿法",
+      "fullTitle": "中华人民共和国国家赔偿法",
+      "publisher": "flk",
+      "flk": "2c909fdd678bf17901678bf74c26069f",
+      "aliases": [
+        "国家赔偿法",
+        "国赔法"
+      ],
+      "promulgatedAt": "2012-10-26",
+      "effectiveFrom": "2013-01-01"
+    },
+    {
+      "id": "law_admin_license",
+      "kind": "law",
+      "shortTitle": "中华人民共和国行政许可法",
+      "fullTitle": "中华人民共和国行政许可法",
+      "publisher": "flk",
+      "flk": "ff8080816f135f46016f216bf96b1ae6",
+      "aliases": [
+        "行政许可法"
+      ],
+      "promulgatedAt": "2019-04-23",
+      "effectiveFrom": "2019-04-23"
+    },
+    {
+      "id": "law_admin_enforcement",
+      "kind": "law",
+      "shortTitle": "中华人民共和国行政强制法",
+      "fullTitle": "中华人民共和国行政强制法",
+      "publisher": "flk",
+      "flk": "2c909fdd678bf17901678bf72f7a0613",
+      "aliases": [
+        "行政强制法"
+      ],
+      "promulgatedAt": "2011-06-30",
+      "effectiveFrom": "2012-01-01"
+    },
+    {
+      "id": "reg_house_expropriation",
+      "kind": "reg",
+      "shortTitle": "国有土地上房屋征收与补偿条例",
+      "fullTitle": "国有土地上房屋征收与补偿条例",
+      "publisher": "auto",
+      "flk": "ff8080816f3cbb3c016f40fa642a0f58",
+      "aliases": [
+        "国有土地上房屋征收与补偿条例",
+        "房屋征收与补偿条例",
+        "房屋征收条例"
+      ],
+      "promulgatedAt": "2011-01-21",
+      "url": "https://www.gov.cn/zhengce/zhengceku/2011-01/21/content_4621.htm",
+      "edition": "国令第590号",
+      "effectiveFrom": "2011-01-21"
+    },
+    {
+      "id": "interp_admin_agreement_2019",
+      "kind": "interp",
+      "shortTitle": "行政协议案件规定",
+      "fullTitle": "最高人民法院关于审理行政协议案件若干问题的规定",
+      "publisher": "auto",
+      "flk": "ff8080816f3cbb3c016f402ac5580116",
+      "aliases": [
+        "行政协议规定",
+        "行政协议案件规定",
+        "行政协议解释"
+      ],
+      "promulgatedAt": "2019-11-27",
+      "effectiveFrom": "2020-01-01",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/207581.html",
+      "edition": "法释〔2019〕17号"
+    },
+    {
+      "id": "interp_gov_info_2025",
+      "kind": "interp",
+      "shortTitle": "政府信息公开行政案件解释",
+      "publisher": "auto",
+      "flk": "ff80818197ef49f7019806db5eea4016",
+      "aliases": [
+        "政府信息公开案件解释",
+        "政府信息公开行政案件解释",
+        "信息公开案件解释"
+      ],
+      "url": "https://www.court.gov.cn/fabu/xiangqing/465541.html",
+      "edition": "2024年12月24日",
+      "docNo": "法释〔2025〕8号",
+      "fullTitle": "最高人民法院关于审理政府信息公开行政案件适用法律若干问题的解释"
+    },
+    {
+      "id": "interp_auction_2020",
+      "kind": "interp",
+      "shortTitle": "民事执行拍卖变卖规定",
+      "fullTitle": "最高人民法院关于人民法院民事执行中拍卖、变卖财产的规定",
+      "publisher": "flk",
+      "flk": "ff80818179f5d2480179fa42df9c0461",
+      "aliases": [
+        "拍卖变卖规定",
+        "执行拍卖规定",
+        "拍卖变卖财产规定"
+      ],
+      "promulgatedAt": "2020-12-29",
+      "effectiveFrom": "2021-01-01"
+    },
+    {
+      "id": "interp_consumption_limit_2015",
+      "kind": "interp",
+      "shortTitle": "限制高消费规定",
+      "fullTitle": "最高人民法院关于限制被执行人高消费及有关消费的若干规定",
+      "publisher": "flk",
+      "flk": "402881e45ffb5c4c015ffb72a8aa0215",
+      "aliases": [
+        "限高规定",
+        "限制高消费规定",
+        "限消规定"
+      ],
+      "promulgatedAt": "2015-07-20",
+      "effectiveFrom": "2015-07-22"
+    },
+    {
+      "id": "interp_dishonest_list_2017",
+      "kind": "interp",
+      "shortTitle": "失信被执行人名单规定",
+      "fullTitle": "最高人民法院关于公布失信被执行人名单信息的若干规定",
+      "publisher": "auto",
+      "flk": "402881e45ffbbe41015ffbf8911a030d",
+      "aliases": [
+        "失信名单规定",
+        "失信被执行人规定",
+        "失信被执行人名单规定"
+      ],
+      "promulgatedAt": "2017-02-28",
+      "effectiveFrom": "2017-05-01",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/37172.html",
+      "edition": "法释〔2017〕7号",
+      "docNo": "法释〔2017〕7号"
+    },
+    {
+      "id": "interp_exec_procedure_2020",
+      "kind": "interp",
+      "shortTitle": "民诉法执行程序解释",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国民事诉讼法》执行程序若干问题的解释",
+      "publisher": "flk",
+      "flk": "ff80818179f5d2480179fa4c0ccb0492",
+      "aliases": [
+        "执行程序解释",
+        "民诉法执行程序解释"
+      ],
+      "promulgatedAt": "2020-12-29",
+      "effectiveFrom": "2021-01-01"
+    },
+    {
+      "id": "interp_property_investigation_2020",
+      "kind": "interp",
+      "shortTitle": "民事执行财产调查规定",
+      "fullTitle": "最高人民法院关于民事执行中财产调查若干问题的规定",
+      "publisher": "flk",
+      "flk": "ff80818179f5d2480179fa3186d503e4",
+      "aliases": [
+        "财产调查规定",
+        "执行财产调查规定"
+      ],
+      "promulgatedAt": "2020-12-29",
+      "effectiveFrom": "2021-01-01"
+    },
+    {
+      "id": "interp_exec_work_2020",
+      "kind": "interp",
+      "shortTitle": "执行工作规定（试行）",
+      "fullTitle": "最高人民法院关于人民法院执行工作若干问题的规定（试行）",
+      "publisher": "flk",
+      "flk": "ff80818179f5d52f0179fa47e5ed06ef",
+      "aliases": [
+        "执行工作规定",
+        "执行工作若干问题规定",
+        "执行工作规定（试行）"
+      ],
+      "promulgatedAt": "2020-12-29",
+      "effectiveFrom": "2021-01-01"
+    },
+    {
+      "id": "interp_arbitration_2006",
+      "kind": "interp",
+      "shortTitle": "仲裁法解释",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国仲裁法》若干问题的解释",
+      "publisher": "auto",
+      "flk": "402881e46000e279016001b4693f0962",
+      "aliases": [
+        "仲裁法解释",
+        "仲裁法司法解释"
+      ],
+      "promulgatedAt": "2006-08-23",
+      "effectiveFrom": "2006-09-08",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/1053.html",
+      "edition": "法释〔2006〕7号"
+    },
+    {
+      "id": "interp_arbitration_review_2017",
+      "kind": "interp",
+      "shortTitle": "仲裁司法审查规定",
+      "fullTitle": "最高人民法院关于审理仲裁司法审查案件若干问题的规定",
+      "publisher": "auto",
+      "flk": "2c90e5bb65c68cfd0167f2b56b244e4b",
+      "aliases": [
+        "仲裁司法审查规定",
+        "仲裁司法审查案件规定"
+      ],
+      "promulgatedAt": "2017-12-26",
+      "effectiveFrom": "2018-01-01",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/75872.html",
+      "edition": "法释〔2017〕22号"
+    },
+    {
+      "id": "law_lawyers",
+      "kind": "law",
+      "shortTitle": "中华人民共和国律师法",
+      "fullTitle": "中华人民共和国律师法",
+      "publisher": "flk",
+      "flk": "451171e62c9b4520b4686285112df5d3",
+      "aliases": [
+        "律师法"
+      ],
+      "promulgatedAt": "2026-08-28",
+      "effectiveFrom": "2026-09-01",
+      "note": "2026-08-28 修改决定（2026-09-01 施行）已公布，人大网尚未刊登修改后全文；以 flk 文本为准。"
+    },
+    {
+      "id": "interp_construction_2_2026",
+      "kind": "interp",
+      "shortTitle": "建设工程施工合同解释（二）",
+      "fullTitle": "最高人民法院关于审理建设工程施工合同纠纷案件适用法律问题的解释（二）",
+      "publisher": "auto",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/504221.html",
+      "edition": "法释〔2026〕12号",
+      "aliases": [
+        "建工解释（二）",
+        "建工解释二",
+        "建设工程施工合同解释二",
+        "新建工解释二"
+      ]
+    },
+    {
+      "id": "interp_criminal_related_civil_2026",
+      "kind": "interp",
+      "shortTitle": "涉刑事犯罪民事纠纷规定",
+      "fullTitle": "最高人民法院关于审理涉及刑事犯罪的民事纠纷案件若干问题的规定",
+      "publisher": "auto",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/512441.html",
+      "edition": "2025年8月25日",
+      "aliases": [
+        "涉刑民事纠纷规定",
+        "民刑交叉规定",
+        "刑民交叉规定",
+        "涉及刑事犯罪的民事纠纷规定"
+      ]
+    },
+    {
+      "id": "opinion_drunk_driving_2023",
+      "kind": "interp",
+      "shortTitle": "醉驾刑事案件意见",
+      "fullTitle": "最高人民法院、最高人民检察院、公安部、司法部关于办理醉酒危险驾驶刑事案件的意见",
+      "publisher": "auto",
+      "url": "https://www.court.gov.cn/fabu/xiangqing/420872.html",
+      "edition": "本意见自2023年12月28日起施行",
+      "effectiveFrom": "2023-12-28",
+      "docNo": "高检发办字〔2023〕187号",
+      "aliases": [
+        "醉驾意见",
+        "醉驾新规",
+        "醉酒驾驶意见"
+      ]
+    },
+    {
+      "id": "rule_paid_leave_impl_2008",
+      "kind": "reg",
+      "shortTitle": "企业职工带薪年休假实施办法",
+      "fullTitle": "企业职工带薪年休假实施办法",
+      "publisher": "auto",
+      "url": "https://www.gov.cn/zhengce/2022-08/31/content_5711300.htm",
+      "edition": "人力资源社会保障部令第1号",
+      "effectiveFrom": "2008-09-18",
+      "docNo": "人力资源社会保障部令第1号",
+      "aliases": [
+        "年休假实施办法",
+        "带薪年休假实施办法"
+      ]
+    },
+    {
+      "id": "rule_labor_dispatch_2014",
+      "kind": "reg",
+      "shortTitle": "劳务派遣暂行规定",
+      "fullTitle": "劳务派遣暂行规定",
+      "publisher": "auto",
+      "url": "https://www.gov.cn/zhengce/2022-08/31/content_5711309.htm",
+      "edition": "人力资源社会保障部令第22号",
+      "docNo": "人力资源社会保障部令第22号",
+      "aliases": [
+        "劳务派遣规定"
+      ]
+    },
+    {
+      "id": "rule_labor_arbitration_2017",
+      "kind": "reg",
+      "shortTitle": "劳动人事争议仲裁办案规则",
+      "fullTitle": "劳动人事争议仲裁办案规则",
+      "publisher": "auto",
+      "url": "https://www.gov.cn/zhengce/2022-08/31/content_5711323.htm",
+      "edition": "人力资源社会保障部令第33号",
+      "docNo": "人力资源社会保障部令第33号",
+      "aliases": [
+        "仲裁办案规则",
+        "劳动仲裁办案规则"
+      ]
+    },
+    {
+      "id": "rule_work_injury_recognition_2010",
+      "kind": "reg",
+      "shortTitle": "工伤认定办法",
+      "fullTitle": "工伤认定办法",
+      "publisher": "auto",
+      "url": "https://www.gov.cn/zhengce/2022-08/31/content_5711327.htm",
+      "edition": "人力资源社会保障部令第8号",
+      "docNo": "人力资源社会保障部令第8号",
+      "aliases": [
+        "工伤认定办法"
+      ]
+    },
+    {
+      "id": "rule_lawyer_practice_2016",
+      "kind": "reg",
+      "shortTitle": "律师执业管理办法",
+      "fullTitle": "律师执业管理办法",
+      "publisher": "auto",
+      "url": "https://www.gov.cn/zhengce/2008-07/18/content_5713704.htm",
+      "edition": "司法部令第134号",
+      "docNo": "司法部令第134号",
+      "effectiveFrom": "2016-11-01",
+      "aliases": [
+        "律师执业管理办法"
+      ]
+    },
+    {
+      "id": "rule_law_firm_2018",
+      "kind": "reg",
+      "shortTitle": "律师事务所管理办法",
+      "fullTitle": "律师事务所管理办法",
+      "publisher": "auto",
+      "url": "https://www.gov.cn/zhengce/2008-07/18/content_5713705.htm",
+      "edition": "2018年12月5日",
+      "docNo": "司法部令第142号",
+      "effectiveFrom": "2018-12-05",
+      "aliases": [
+        "律所管理办法",
+        "律师事务所管理办法"
+      ]
+    },
+    {
+      "id": "interp_property_service_2020",
+      "kind": "interp",
+      "shortTitle": "物业服务纠纷解释",
+      "fullTitle": "最高人民法院关于审理物业服务纠纷案件适用法律若干问题的解释",
+      "publisher": "flk",
+      "note": "court.gov.cn 只有 2009 年原文，2020 年修正后文本需从 flk 人工下载。",
+      "aliases": [
+        "物业服务解释",
+        "物业纠纷解释",
+        "物业服务纠纷解释"
+      ]
+    },
+    {
+      "id": "minutes_9th_civil_2019",
+      "kind": "interp",
+      "shortTitle": "九民纪要",
+      "fullTitle": "全国法院民商事审判工作会议纪要",
+      "publisher": "pending",
+      "pending": "最高法官网有原文（法〔2019〕254号），但纪要按“1.”“2.”分段而非逐条，需要单独的分段解析，暂未收录。",
+      "aliases": [
+        "九民纪要",
+        "第九次全国法院民商事审判工作会议纪要"
+      ]
+    },
+    {
+      "id": "rule_civil_causes_2020",
+      "kind": "interp",
+      "shortTitle": "民事案件案由规定",
+      "fullTitle": "最高人民法院关于修改〈民事案件案由规定〉的决定",
+      "publisher": "pending",
+      "pending": "案由规定是多级案由目录而非条文，需要单独的目录解析，暂未收录。",
+      "aliases": [
+        "案由规定",
+        "民事案由规定"
+      ]
+    },
+    {
+      "id": "opinion_sentencing_2021",
+      "kind": "interp",
+      "shortTitle": "量刑指导意见",
+      "fullTitle": "最高人民法院、最高人民检察院关于常见犯罪的量刑指导意见（试行）",
+      "publisher": "pending",
+      "pending": "三家官方发布方只找到 2013/2017 年旧版，2021 年试行版（法发〔2021〕21号）未在 court.gov.cn、npc.gov.cn、gov.cn 刊登全文。",
+      "aliases": [
+        "量刑指导意见",
+        "量刑意见"
+      ]
+    },
+    {
+      "id": "opinion_plea_leniency_2019",
+      "kind": "interp",
+      "shortTitle": "认罪认罚从宽指导意见",
+      "fullTitle": "最高人民法院、最高人民检察院、公安部、国家安全部、司法部关于适用认罪认罚从宽制度的指导意见",
+      "publisher": "pending",
+      "pending": "全文刊登在最高检网站（对非浏览器请求返回 403），court.gov.cn、npc.gov.cn、gov.cn 未找到全文。",
+      "aliases": [
+        "认罪认罚指导意见",
+        "认罪认罚意见"
+      ]
+    },
+    {
+      "id": "notice_labor_relation_2005",
+      "kind": "reg",
+      "shortTitle": "确立劳动关系有关事项的通知",
+      "fullTitle": "劳动和社会保障部关于确立劳动关系有关事项的通知",
+      "publisher": "pending",
+      "pending": "原文在人社部网站（有反爬验证），gov.cn、npc.gov.cn、court.gov.cn 未找到全文。",
+      "aliases": [
+        "确立劳动关系通知",
+        "劳动关系认定通知",
+        "劳社部发〔2005〕12号"
+      ]
+    },
+    {
+      "id": "shijian_2020",
+      "kind": "interp",
+      "shortTitle": "民法典时间效力规定",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国民法典》时间效力的若干规定",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕15号"
+    },
+    {
+      "id": "zongze_2022",
+      "kind": "interp",
+      "shortTitle": "民法典总则编解释",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国民法典》总则编若干问题的解释",
+      "publisher": "flk",
+      "docNo": "法释〔2022〕6号"
+    },
+    {
+      "id": "wuquan_2020",
+      "kind": "interp",
+      "shortTitle": "民法典物权编解释（一）",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国民法典》物权编的解释（一）",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕24号"
+    },
+    {
+      "id": "danbao_2020",
+      "kind": "interp",
+      "shortTitle": "民法典担保制度解释",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国民法典》有关担保制度的解释",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕28号"
+    },
+    {
+      "id": "hetong_tongze_2023",
+      "kind": "interp",
+      "shortTitle": "民法典合同编通则解释",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国民法典》合同编通则若干问题的解释",
+      "publisher": "flk",
+      "docNo": "法释〔2023〕13号"
+    },
+    {
+      "id": "hunyin_1_2020",
+      "kind": "interp",
+      "shortTitle": "民法典婚姻家庭编解释（一）",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国民法典》婚姻家庭编的解释（一）",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕22号"
+    },
+    {
+      "id": "hunyin_2_2025",
+      "kind": "interp",
+      "shortTitle": "民法典婚姻家庭编解释（二）",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国民法典》婚姻家庭编的解释（二）",
+      "publisher": "flk",
+      "docNo": "法释〔2025〕1号"
+    },
+    {
+      "id": "jicheng_1_2020",
+      "kind": "interp",
+      "shortTitle": "民法典继承编解释（一）",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国民法典》继承编的解释（一）",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕23号"
+    },
+    {
+      "id": "qinquan_1_2024",
+      "kind": "interp",
+      "shortTitle": "民法典侵权责任编解释（一）",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国民法典》侵权责任编的解释（一）",
+      "publisher": "flk",
+      "docNo": "法释〔2024〕12号"
+    },
+    {
+      "id": "maimai_2020",
+      "kind": "interp",
+      "shortTitle": "买卖合同纠纷司法解释",
+      "fullTitle": "最高人民法院关于审理买卖合同纠纷案件适用法律问题的解释",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕17号"
+    },
+    {
+      "id": "shangpinfang_2020",
+      "kind": "interp",
+      "shortTitle": "商品房买卖合同司法解释",
+      "fullTitle": "最高人民法院关于审理商品房买卖合同纠纷案件适用法律若干问题的解释",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕17号"
+    },
+    {
+      "id": "minjian_jiedai_2020",
+      "kind": "interp",
+      "shortTitle": "民间借贷司法解释",
+      "fullTitle": "最高人民法院关于审理民间借贷案件适用法律若干问题的规定",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕17号"
+    },
+    {
+      "id": "fangwuzulin_2020",
+      "kind": "interp",
+      "shortTitle": "城镇房屋租赁合同司法解释",
+      "fullTitle": "最高人民法院关于审理城镇房屋租赁合同纠纷案件具体应用法律若干问题的解释",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕17号"
+    },
+    {
+      "id": "rongzizulin_2020",
+      "kind": "interp",
+      "shortTitle": "融资租赁合同司法解释",
+      "fullTitle": "最高人民法院关于审理融资租赁合同纠纷案件适用法律问题的解释",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕17号"
+    },
+    {
+      "id": "jiangong_1_2020",
+      "kind": "interp",
+      "shortTitle": "建设工程施工合同解释（一）",
+      "fullTitle": "最高人民法院关于审理建设工程施工合同纠纷案件适用法律问题的解释（一）",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕25号"
+    },
+    {
+      "id": "jishuhetong_2020",
+      "kind": "interp",
+      "shortTitle": "技术合同纠纷司法解释",
+      "fullTitle": "最高人民法院关于审理技术合同纠纷案件适用法律若干问题的解释",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕19号"
+    },
+    {
+      "id": "wangluoxiaofei_2022",
+      "kind": "interp",
+      "shortTitle": "网络消费纠纷规定（一）",
+      "fullTitle": "最高人民法院关于审理网络消费纠纷案件适用法律若干问题的规定（一）",
+      "publisher": "flk",
+      "docNo": "法释〔2022〕8号"
+    },
+    {
+      "id": "qufensuoyou_2020",
+      "kind": "interp",
+      "shortTitle": "建筑物区分所有权司法解释",
+      "fullTitle": "最高人民法院关于审理建筑物区分所有权纠纷案件适用法律若干问题的解释",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕17号"
+    },
+    {
+      "id": "renlianshibie_2021",
+      "kind": "interp",
+      "shortTitle": "人脸识别处理个人信息规定",
+      "fullTitle": "最高人民法院关于审理使用人脸识别技术处理个人信息相关民事案件适用法律若干问题的规定",
+      "publisher": "flk",
+      "docNo": "法释〔2021〕15号"
+    },
+    {
+      "id": "wangluorenshen_2020",
+      "kind": "interp",
+      "shortTitle": "利用网络侵害人身权益规定",
+      "fullTitle": "最高人民法院关于审理利用信息网络侵害人身权益民事纠纷案件适用法律若干问题的规定",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕17号"
+    },
+    {
+      "id": "jingshensunhai_2020",
+      "kind": "interp",
+      "shortTitle": "民事侵权精神损害赔偿解释",
+      "fullTitle": "最高人民法院关于确定民事侵权精神损害赔偿责任若干问题的解释",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕17号"
+    },
+    {
+      "id": "caili_2024",
+      "kind": "interp",
+      "shortTitle": "审理涉彩礼纠纷规定",
+      "fullTitle": "最高人民法院关于审理涉彩礼纠纷案件适用法律若干问题的规定",
+      "publisher": "flk",
+      "docNo": "法释〔2024〕1号"
+    },
+    {
+      "id": "rensun_2022",
+      "kind": "interp",
+      "shortTitle": "人身损害赔偿司法解释",
+      "fullTitle": "最高人民法院关于审理人身损害赔偿案件适用法律若干问题的解释",
+      "publisher": "flk",
+      "docNo": "法释〔2022〕14号"
+    },
+    {
+      "id": "yiliaosunhai_2020",
+      "kind": "interp",
+      "shortTitle": "医疗损害责任司法解释",
+      "fullTitle": "最高人民法院关于审理医疗损害责任纠纷案件适用法律若干问题的解释",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕17号"
+    },
+    {
+      "id": "daojiao_2020",
+      "kind": "interp",
+      "shortTitle": "道路交通事故损害赔偿解释",
+      "fullTitle": "最高人民法院关于审理道路交通事故损害赔偿案件适用法律若干问题的解释",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕17号"
+    },
+    {
+      "id": "law_company_2023",
+      "kind": "law",
+      "shortTitle": "中华人民共和国公司法（2023修订）",
+      "fullTitle": "中华人民共和国公司法",
+      "publisher": "flk",
+      "flk": "ff8081818c9108eb018cb6922f750c07",
+      "effectiveFrom": "2024-07-01",
+      "docNo": "2023年12月29日修订"
+    },
+    {
+      "id": "law_partnership_2006",
+      "kind": "law",
+      "shortTitle": "中华人民共和国合伙企业法",
+      "fullTitle": "中华人民共和国合伙企业法",
+      "publisher": "flk",
+      "flk": "2c909fdd678bf17901678bf63dce034d",
+      "effectiveFrom": "2007-06-01",
+      "docNo": "2006年8月27日修订"
+    },
+    {
+      "id": "law_bankruptcy_2006",
+      "kind": "law",
+      "shortTitle": "中华人民共和国企业破产法",
+      "fullTitle": "中华人民共和国企业破产法",
+      "publisher": "flk",
+      "flk": "2c909fdd678bf17901678bf63c7c0343",
+      "effectiveFrom": "2007-06-01",
+      "docNo": "2006年8月27日通过"
+    },
+    {
+      "id": "law_consumer_2013",
+      "kind": "law",
+      "shortTitle": "中华人民共和国消费者权益保护法",
+      "fullTitle": "中华人民共和国消费者权益保护法",
+      "publisher": "flk",
+      "flk": "2c909fdd678bf17901678bf7670606ef",
+      "effectiveFrom": "2014-03-15",
+      "docNo": "2013年10月25日修正"
+    },
+    {
+      "id": "reg_consumer_2024",
+      "kind": "reg",
+      "shortTitle": "消费者权益保护法实施条例",
+      "fullTitle": "中华人民共和国消费者权益保护法实施条例",
+      "publisher": "flk",
+      "flk": "ff808181927f09310192c2f4cd777281",
+      "effectiveFrom": "2024-07-01",
+      "docNo": "2024-07-01施行"
+    },
+    {
+      "id": "law_ecommerce_2018",
+      "kind": "law",
+      "shortTitle": "中华人民共和国电子商务法",
+      "fullTitle": "中华人民共和国电子商务法",
+      "publisher": "flk",
+      "flk": "2c909fdd678bf17901678bf8af050b81",
+      "effectiveFrom": "2019-01-01",
+      "docNo": "2018年8月31日通过"
+    },
+    {
+      "id": "law_copyright_2020",
+      "kind": "law",
+      "shortTitle": "中华人民共和国著作权法",
+      "fullTitle": "中华人民共和国著作权法",
+      "publisher": "flk",
+      "flk": "ff808081752b7d430175e4766bab1557",
+      "effectiveFrom": "2021-06-01",
+      "docNo": "2020年11月11日修正"
+    },
+    {
+      "id": "law_anti_unfair_2025",
+      "kind": "law",
+      "shortTitle": "中华人民共和国反不正当竞争法（2025修订）",
+      "fullTitle": "中华人民共和国反不正当竞争法",
+      "publisher": "flk",
+      "flk": "ff808181971552b40197b1016efc5437",
+      "effectiveFrom": "2025-10-15",
+      "docNo": "2025年6月27日修订"
+    },
+    {
+      "id": "law_pipl_2021",
+      "kind": "law",
+      "shortTitle": "中华人民共和国个人信息保护法",
+      "fullTitle": "中华人民共和国个人信息保护法",
+      "publisher": "flk",
+      "flk": "ff8081817b6472a3017b656cc2040044",
+      "effectiveFrom": "2021-11-01",
+      "docNo": "2021年8月20日通过"
+    },
+    {
+      "id": "law_civil_proc_2023",
+      "kind": "proc",
+      "shortTitle": "中华人民共和国民事诉讼法（2023修正）",
+      "fullTitle": "中华人民共和国民事诉讼法",
+      "publisher": "flk",
+      "flk": "ff8081818a21dc13018b425303b7086d",
+      "effectiveFrom": "2024-01-01",
+      "docNo": "2023年9月1日修正"
+    },
+    {
+      "id": "interp_civil_proc_2022",
+      "kind": "proc",
+      "shortTitle": "适用《民事诉讼法》的解释",
+      "fullTitle": "最高人民法院关于适用《中华人民共和国民事诉讼法》的解释",
+      "publisher": "flk",
+      "docNo": "法释〔2022〕11号"
+    },
+    {
+      "id": "interp_evidence_2019",
+      "kind": "proc",
+      "shortTitle": "民事诉讼证据的若干规定",
+      "fullTitle": "最高人民法院关于民事诉讼证据的若干规定",
+      "publisher": "flk",
+      "docNo": "法释〔2019〕19号"
+    },
+    {
+      "id": "interp_ip_evidence_2020",
+      "kind": "proc",
+      "shortTitle": "知识产权民事诉讼证据规定",
+      "fullTitle": "最高人民法院关于知识产权民事诉讼证据的若干规定",
+      "publisher": "flk",
+      "docNo": "法释〔2020〕12号"
+    },
+    {
+      "id": "law_arbitration_2025",
+      "kind": "proc",
+      "shortTitle": "中华人民共和国仲裁法（2025修订）",
+      "fullTitle": "中华人民共和国仲裁法",
+      "publisher": "flk",
+      "flk": "58d7569a322b4eca9b22feaa4f5d7d4f",
+      "effectiveFrom": "2026-03-01",
+      "docNo": "2025年9月12日修订"
+    }
+  ]
+}
