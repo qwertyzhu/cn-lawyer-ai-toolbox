@@ -2318,3 +2318,10 @@ test('Tool legal-basis citations resolve against the offline corpus', () => {
     '第2款计算',
   ]);
 });
+
+test('2020 amendment document numbers match the SPC decisions', () => {
+  const docs = Object.fromEntries(loadLawCorpus().companionDocs.map((d) => [d.id, d]));
+  // 法释〔2020〕17号 amended 27 civil interpretations, 〔2020〕19号 amended 18 IP interpretations
+  assert.equal(docs.qufensuoyou_2020.docNo, '法释〔2020〕17号');
+  assert.equal(docs.jishuhetong_2020.docNo, '法释〔2020〕19号');
+});
