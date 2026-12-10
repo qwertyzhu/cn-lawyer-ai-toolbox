@@ -1126,7 +1126,10 @@ export const EvidencePdfToolkit: React.FC = () => {
                     <input
                       type="text"
                       value={splitRange}
-                      onChange={(e) => setSplitRange(e.target.value)}
+                      onChange={(e) => {
+                        setSplitRange(e.target.value);
+                        setErrorMsg('');
+                      }}
                       placeholder="例如：1-3, 5"
                       className="mt-1.5 w-full rounded-[2px] border border-[#D8D2C6] bg-[#FAF9F6] px-3.5 py-2.5 font-mono text-sm font-bold text-[#11151C]"
                     />
