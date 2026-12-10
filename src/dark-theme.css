@@ -126,7 +126,6 @@ html.dark .hover\:bg-\[\#C8A364\]:hover { background-color: #C8A364; }
 html.dark .hover\:bg-\[\#C9A364\]:hover { background-color: #C9A364; }
 html.dark .hover\:bg-\[\#C9A465\]:hover { background-color: #C9A465; }
 html.dark .hover\:bg-\[\#C9A467\]:hover { background-color: #C9A467; }
-html.dark .hover\:bg-\[\#D1B27A\]\/22:hover { background-color: #D1B27A; }
 html.dark .hover\:bg-\[\#E7DBC6\]:hover { background-color: #202A37; }
 html.dark .hover\:bg-\[\#EAE0CE\]:hover { background-color: #202A37; }
 html.dark .hover\:bg-\[\#ECE4D2\]:hover { background-color: #202A37; }
@@ -257,6 +256,26 @@ html.dark .bg-\[\#C7A265\].text-\[\#0E223D\], html.dark .bg-\[\#C7A265\] .text-\
 html.dark .bg-\[\#C9A364\].text-\[\#11151C\], html.dark .bg-\[\#C9A364\] .text-\[\#11151C\] { color: #11151C; }
 html.dark .bg-\[\#C9A364\].text-\[\#14181F\], html.dark .bg-\[\#C9A364\] .text-\[\#14181F\] { color: #14181F; }
 html.dark .bg-\[\#C9A364\].text-\[\#0E223D\], html.dark .bg-\[\#C9A364\] .text-\[\#0E223D\] { color: #0E223D; }
+
+/* translucent status tints */
+html.dark .bg-amber-50\/20 { background-color: rgba(245,180,80,.10); }
+html.dark .bg-amber-50\/40 { background-color: rgba(245,180,80,.10); }
+html.dark .bg-amber-50\/50 { background-color: rgba(245,180,80,.10); }
+html.dark .bg-amber-50\/70 { background-color: rgba(245,180,80,.10); }
+html.dark .bg-amber-50\/80 { background-color: rgba(245,180,80,.10); }
+html.dark .bg-amber-50\/90 { background-color: rgba(245,180,80,.10); }
+html.dark .bg-emerald-100\/50 { background-color: rgba(52,211,153,.16); }
+html.dark .bg-emerald-50\/25 { background-color: rgba(52,211,153,.10); }
+html.dark .bg-emerald-50\/50 { background-color: rgba(52,211,153,.10); }
+html.dark .bg-emerald-50\/70 { background-color: rgba(52,211,153,.10); }
+html.dark .bg-emerald-50\/90 { background-color: rgba(52,211,153,.10); }
+html.dark .bg-red-50\/40 { background-color: rgba(248,113,113,.10); }
+html.dark .bg-red-50\/50 { background-color: rgba(248,113,113,.10); }
+html.dark .bg-red-50\/70 { background-color: rgba(248,113,113,.10); }
+html.dark .bg-red-50\/90 { background-color: rgba(248,113,113,.10); }
+html.dark .bg-rose-50\/30 { background-color: rgba(251,113,133,.10); }
+/* dark ink stays dark on gold gradients */
+html.dark .text-\[\#0E1A2B\][class*="from-[#CFA968]"], html.dark .text-\[\#0E1A2B\][class*="from-[#B89254]"], html.dark .text-\[\#0E223D\][class*="from-[#CFA968]"], html.dark .text-\[\#0E223D\][class*="from-[#B89254]"], html.dark .text-\[\#11151C\][class*="from-[#CFA968]"], html.dark .text-\[\#11151C\][class*="from-[#B89254]"] { color: #0E1A2B; }
 
 /* near-opaque white cards */
 html.dark .bg-white\/80 { background-color: #141A23; }
