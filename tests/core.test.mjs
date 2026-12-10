@@ -2231,7 +2231,12 @@ test('Statute search: review regressions (regulations, split articles, amendment
   // neither edition has it: no pointer to the new law
   assert.equal(first('商标法第88条').versionNotice, '');
   // a dated revision that is not the collected one must not be answered with the collected text
-  assert.equal(first('民间借贷规定（2020年8月修正）第26条').hits.length, 0);
+  const aug2020 = first('民间借贷规定（2020年8月修正）第26条');
+  assert.match(aug2020.versionNotice, /无法核对是否为2020年8月的版本/);
+  assert.equal(first('民间借贷规定（2020年12月修正）第25条').hits[0]?.key, 'minjian_jiedai_2020:25');
+  // July 2013 is when the Dec-2012 revision took effect, not a revision of its own
+  assert.equal(first('劳动合同法（2013年7月修正）第57条').hits.length, 0);
+  assert.equal(first('劳动合同法（2012年12月修正）第57条').hits[0]?.docId, 'law_labor_contract');
   assert.equal(first('民间借贷规定（2020修正）第25条').hits[0]?.key, 'minjian_jiedai_2020:25');
   assert.equal(tm.versionNotice, '');
   const old = first('商标法2019第57条', after).hits[0];

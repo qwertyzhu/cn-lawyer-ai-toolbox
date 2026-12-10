@@ -166,6 +166,11 @@ function profileOf(item: SearchableStatuteItem): LawNameProfile {
   return p;
 }
 
+function revisionMonthOf(name: string): string | null {
+  const m = name.match(/((?:19|20)\d{2})年(\d{1,2})月/);
+  return m ? `${m[1]}-${m[2].padStart(2, '0')}` : null;
+}
+
 /** 'exact' = the hint is the document's title or a registered alias; 'fuzzy' = partial name match. */
 export function matchLawHintLevel(hint: string, item: SearchableStatuteItem): 'exact' | 'fuzzy' | null {
   const clean = hint.trim();
@@ -185,11 +190,10 @@ export function matchLawHintLevel(hint: string, item: SearchableStatuteItem): 'e
   ) {
     return null;
   }
-  const wantedMonth = nh.match(/((?:19|20)\d{2})年(\d{1,2})月/);
-  if (wantedMonth) {
-    const ym = `${wantedMonth[1]}-${wantedMonth[2].padStart(2, '0')}`;
-    if (!(item.effectiveFrom || '').startsWith(ym) && !(item.promulgatedAt || '').startsWith(ym)) return null;
-  }
+  // a revision month is the amendment date, not when it took effect; undated editions are let through
+  // and the search adds a notice that the month could not be checked
+  const wantedMonth = revisionMonthOf(nh);
+  if (wantedMonth && item.promulgatedAt && !item.promulgatedAt.startsWith(wantedMonth)) return null;
 
   const asksForInterp = INTERP_WORD_RE.test(nh);
   if (asksForInterp && !prof.isInterp) {
@@ -495,6 +499,12 @@ export function searchStatuteEntriesDetailed<T extends SearchableStatuteItem>(
       };
     }
     pool = scoped;
+    const month = revisionMonthOf(normalizeLawName(parsed.lawHint));
+    const undated = month ? scoped.find((x) => !x.promulgatedAt) : undefined;
+    if (undated) {
+      const [y, mo] = month!.split('-');
+      versionNotice = `离线库所收《${undated.lawTitle}》${undated.breadcrumb.split(' · ')[0] ? `（${undated.breadcrumb.split(' · ')[0]}）` : ''}未记录发布日期，无法核对是否为${y}年${Number(mo)}月的版本，条文序号可能不同；请核对文号或前往官方数据库确认。`;
+    }
     if (heldBackPending) {
       const altName = heldBackPending.aliases?.[0] || heldBackPending.lawTitle;
       const art = parsed.exactNo !== null ? articleLabelOf(parsed) : '';
