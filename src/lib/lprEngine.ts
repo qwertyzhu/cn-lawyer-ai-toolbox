@@ -332,7 +332,7 @@ export function computeLprAndDelayInterest(params: {
     delayBaseYuan,
   } = params;
 
-  const validDates = isValidIsoYmd(startDate) && isValidIsoYmd(endDate);
+  const validDates = isValidIsoYmd(startDate) && isValidIsoYmd(endDate) && startDate <= endDate;
   const totalDays = validDates ? safePositiveDiff(startDate, endDate) : 0;
   const segments: InterestSegment[] = [];
   let normalInterest = 0;

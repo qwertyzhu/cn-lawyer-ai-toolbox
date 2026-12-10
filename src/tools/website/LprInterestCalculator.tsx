@@ -652,6 +652,9 @@ export const LprInterestCalculator: React.FC = () => {
                   <p className="mt-2 font-num text-3xl font-bold sm:text-4xl">
                     {calc.requiresPreReformRate ? '待确认改革前利率' : fmtMoney(calc.totalInterest)}
                   </p>
+                  {!calc.validDates && startDate && endDate ? (
+                    <p className="mt-2 text-xs font-semibold text-red-300">截止日早于起算日，请核对计息期间。</p>
+                  ) : null}
                   <p className="mt-2 text-xs text-slate-300">
                     本息暂计总额：<strong className="font-num text-[#D1B27A]">{fmtMoney(calc.grandTotal)}</strong>
                     {calc.delayDays > 0 && mode !== 'delay_only'

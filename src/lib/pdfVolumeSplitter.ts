@@ -119,3 +119,38 @@ export async function splitPdfIntoVerifiedVolumes(params: {
     oversizeVolumes,
   };
 }
+
+/**
+ * Parses a page spec like "1-3, 5, 8-10" into 0-based indices, in the order given.
+ * Parts that are malformed, reversed or outside 1..totalPages are returned in `invalid`
+ * so the caller can refuse to extract an incomplete selection.
+ */
+export function parsePageRanges(spec: string, totalPages: number): { indices: number[]; invalid: string[] } {
+  const indices: number[] = [];
+  const invalid: string[] = [];
+  const seen = new Set<number>();
+  const add = (p: number) => {
+    if (!seen.has(p - 1)) {
+      seen.add(p - 1);
+      indices.push(p - 1);
+    }
+  };
+  const parts = spec
+    .replace(/[，、]/g, ',')
+    .replace(/[－—–~～]/g, '-')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const part of parts) {
+    const range = part.match(/^(\d+)\s*-\s*(\d+)$/);
+    const single = part.match(/^\d+$/);
+    const start = range ? Number(range[1]) : single ? Number(part) : NaN;
+    const end = range ? Number(range[2]) : start;
+    if (!Number.isInteger(start) || start < 1 || end < start || end > totalPages) {
+      invalid.push(part);
+      continue;
+    }
+    for (let p = start; p <= end; p++) add(p);
+  }
+  return { indices, invalid };
+}
