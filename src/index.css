@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./dark-theme.css";
 
 @theme {
   --color-obsidian: #11151C;
