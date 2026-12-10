@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { CitedText } from '../../components/CitedText';
 import { Link, useToolSearchParams as useSearchParams } from '../../components/ToolboxBridgeLink';
 import { ArrowLeft, ArrowRight, Calculator, Check, Copy, Info, RotateCcw, Send } from 'lucide-react';
 import { trackEvent } from '../../components/ToolboxBridgeLink';
@@ -584,7 +585,7 @@ export const LitigationFeeCalculator: React.FC = () => {
                 <ul className="mt-2.5 space-y-1.5 text-xs leading-6 text-slate-600">
                   {result.steps.map((s, i) => (
                     <li key={i} className="break-words font-mono text-[11.5px]">
-                      • {s}
+                      • <CitedText text={s} />
                     </li>
                   ))}
                 </ul>

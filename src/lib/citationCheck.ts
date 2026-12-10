@@ -14,6 +14,21 @@ export interface CitationCheck<T extends SearchableStatuteItem> {
 
 const NUM = '[零〇一二两三四五六七八九十百千\\d]+';
 const BOOK_CITE_RE = new RegExp(`《([^》]{2,40})》\\s*第\\s*(${NUM})\\s*条(?:之(${NUM}))?`, 'g');
+export type CitedSegment = string | { text: string; query: string };
+
+/** Splits text into plain runs and 《X》第N条 citations, so a basis line can link each one to the statute. */
+export function splitBookCitations(text: string): CitedSegment[] {
+  const out: CitedSegment[] = [];
+  let last = 0;
+  for (const m of text.matchAll(BOOK_CITE_RE)) {
+    if (m.index! > last) out.push(text.slice(last, m.index));
+    out.push({ text: m[0], query: `${m[1].trim()}第${m[2]}条${m[3] ? `之${m[3]}` : ''}` });
+    last = m.index! + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
 const BARE_CITE_RE = new RegExp(
   `([\\u4e00-\\u9fa5（）()一二三四五六七八九十]{1,30}?(?:法典|法|条例|解释（[一二三四五六七八九十]+）|解释[一二三四五六七八九十]*|规定|办法))\\s*第\\s*(${NUM})\\s*条(?:之(${NUM}))?`,
   'g'

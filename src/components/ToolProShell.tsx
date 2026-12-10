@@ -6,6 +6,7 @@ import {
   Clock,
   Copy,
   Pin,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   WifiOff,
@@ -13,25 +14,31 @@ import {
 } from 'lucide-react';
 import { useToolbox } from '../context/ToolboxContext';
 import { OFFLINE_TOOLS_REGISTRY } from '../data/toolRegistry';
+import { isDatasetOverdue, LEGAL_DATA_MANIFEST, LPR_VERIFIED_THROUGH } from '../data/legalDataManifest';
+import { LATEST_LPR } from '../lib/lprEngine';
 import { copyToClipboard } from '../lib/clipboard';
 import type { OfflineToolId } from '../types/toolbox';
 
 const DYNAMIC_DATA_BASELINES: Partial<
-  Record<OfflineToolId, { label: string; imaQuery: string }>
+  Record<OfflineToolId, { label: string; imaQuery: string; datasetId: string }>
 > = {
   'lpr-interest-calculator': {
-    label: '内置央行 LPR 历史表已核验至 2026-11（最新 1 年期 3.00% / 5 年期 3.50%）',
+    datasetId: 'lprHistory',
+    label: `内置央行 LPR 历史表已核验至 ${LPR_VERIFIED_THROUGH}（最新 1 年期 ${LATEST_LPR.r1y.toFixed(2)}% / 5 年期 ${LATEST_LPR.r5y.toFixed(2)}%）`,
     imaQuery: '贷款市场报价利率 LPR 迟延履行利息',
   },
   'labor-compensation': {
+    datasetId: 'laborInjuryDefaults',
     label: '默认预置 2026 参考社平口径（三倍封顶 25,611 元/月），可在下方自由修改为本省市口径并自动保存本机',
     imaQuery: '经济补偿金 违法解除劳动合同 社会平均工资',
   },
   'injury-compensation': {
+    datasetId: 'laborInjuryDefaults',
     label: '默认预置 2026 参考统计基数（全国 56,502 / 地方参考 81,649），可在下方自定义本省市基数及 5–10 级医疗/就业补助月数并自动保存本机',
     imaQuery: '工伤保险条例 人身损害赔偿 一次性工亡补助金',
   },
   'date-calculator': {
+    datasetId: 'cnHolidays',
     label: '内置 2025–2027 国务院法定节假日与调休表（含国办发明电〔2026〕10号，超范围日期显式标待核验）',
     imaQuery: '民法典 期间 诉讼时效 节假日顺延',
   },
@@ -50,6 +57,8 @@ export const ToolProShell: React.FC<ToolProShellProps> = ({ toolId, children }) 
 
   const meta = OFFLINE_TOOLS_REGISTRY.find((t) => t.id === toolId);
   const baselineNotice = DYNAMIC_DATA_BASELINES[toolId];
+  const baselineDataset = baselineNotice ? LEGAL_DATA_MANIFEST[baselineNotice.datasetId] : undefined;
+  const baselineOverdue = !!baselineNotice && isDatasetOverdue(baselineNotice.datasetId);
   const isPinned = pinnedTools.includes(toolId);
   const toolHistory = history.filter((h) => h.toolId === toolId);
 
@@ -211,11 +220,26 @@ export const ToolProShell: React.FC<ToolProShellProps> = ({ toolId, children }) 
       </div>
 
       {baselineNotice && (
-        <div className="border-b border-[#E5DFD3] bg-[#FBF8F1] px-3.5 py-2 sm:px-6">
+        <div
+          className={`border-b px-3.5 py-2 sm:px-6 ${
+            baselineOverdue ? 'border-amber-200 bg-amber-50' : 'border-[#E5DFD3] bg-[#FBF8F1]'
+          }`}
+        >
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 text-[11px] text-[#5A5347]">
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-700 flex-none" />
-              <span>{baselineNotice.label}</span>
+              {baselineOverdue ? (
+                <ShieldAlert className="h-3.5 w-3.5 text-amber-700 flex-none" />
+              ) : (
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-700 flex-none" />
+              )}
+              <span>
+                {baselineNotice.label}
+                {baselineOverdue && baselineDataset && (
+                  <strong className="ml-1 text-amber-800">
+                    · 已过 {baselineDataset.nextReviewDate} 复核日，可能缺少此后发布的新数据，请核对后使用
+                  </strong>
+                )}
+              </span>
             </span>
             <button
               type="button"
