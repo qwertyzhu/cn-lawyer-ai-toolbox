@@ -185,6 +185,11 @@ export function matchLawHintLevel(hint: string, item: SearchableStatuteItem): 'e
   ) {
     return null;
   }
+  const wantedMonth = nh.match(/((?:19|20)\d{2})年(\d{1,2})月/);
+  if (wantedMonth) {
+    const ym = `${wantedMonth[1]}-${wantedMonth[2].padStart(2, '0')}`;
+    if (!(item.effectiveFrom || '').startsWith(ym) && !(item.promulgatedAt || '').startsWith(ym)) return null;
+  }
 
   const asksForInterp = INTERP_WORD_RE.test(nh);
   if (asksForInterp && !prof.isInterp) {
@@ -264,7 +269,11 @@ export function parseStatuteQuery(rawInput: string): ParsedStatuteQuery {
     // keep series numbers glued to their title: 解释（一） → 解释一 (re-canonicalised by normalizeLawName)
     .replace(new RegExp(`[(（](${SERIES_TOKEN})[)）]`, 'g'), '$1')
     // edition markers stay glued too: 商标法（2026修订·2027年1月1日施行） → 商标法2026
-    .replace(/[(（]\s*((?:19|20)\d{2})\s*年?\s*(?:修订|修正|版)[^()（）]*[)）]/g, '$1')
+    // a dated revision keeps its month: 民间借贷规定（2020年8月修正） ≠ the December 2020 revision
+    .replace(
+      /[(（]\s*((?:19|20)\d{2})\s*年?\s*(?:(\d{1,2})\s*月(?:\s*\d{1,2}\s*日)?\s*)?(?:修订|修正|版)[^()（）]*[)）]/g,
+      (_m, y: string, mo?: string) => (mo ? `${y}年${Number(mo)}月` : y)
+    )
     .replace(/[《》<>「」『』【】()（）]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -490,12 +499,14 @@ export function searchStatuteEntriesDetailed<T extends SearchableStatuteItem>(
       const altName = heldBackPending.aliases?.[0] || heldBackPending.lawTitle;
       const art = parsed.exactNo !== null ? articleLabelOf(parsed) : '';
       const when = heldBackPending.effectiveFrom ? `将于 ${heldBackPending.effectiveFrom} 起施行` : '尚未施行';
-      const currentHasArticle =
-        parsed.exactNo === null ||
-        scoped.some((x) => x.articleNo === parsed.exactNo && (x.articleSub || 0) === parsed.exactSub);
-      versionNotice = currentHasArticle
-        ? `已显示现行有效文本。《${heldBackPending.lawTitle}》${when}，条文序号可能已调整；如需对照新法，请检索「${altName}${art}」。`
-        : `现行有效文本没有${art}。《${heldBackPending.lawTitle}》${when}，如需查看新法该条，请检索「${altName}${art}」。`;
+      const sameNo = (x: T) => x.articleNo === parsed.exactNo && (x.articleSub || 0) === parsed.exactSub;
+      const currentHasArticle = parsed.exactNo === null || scoped.some(sameNo);
+      const pendingHasArticle = scopedEntries.some((x) => x.docId === heldBackPending.docId && sameNo(x));
+      if (currentHasArticle) {
+        versionNotice = `已显示现行有效文本。《${heldBackPending.lawTitle}》${when}，条文序号可能已调整；如需对照新法，请检索「${altName}${art}」。`;
+      } else if (pendingHasArticle) {
+        versionNotice = `未找到现行有效文本${art}。《${heldBackPending.lawTitle}》${when}，其中有${art}；如需查看，请检索「${altName}${art}」。`;
+      }
     }
   } else {
     const inForce = scopedEntries.filter((x) => !isPending(x));

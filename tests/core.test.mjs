@@ -2228,7 +2228,12 @@ test('Statute search: review regressions (regulations, split articles, amendment
   // an article only the pending edition has: the notice must not claim current text is shown
   const only2026 = first('商标法第80条');
   assert.equal(only2026.hits.length, 0);
-  assert.match(only2026.versionNotice, /^现行有效文本没有第80条/);
+  assert.match(only2026.versionNotice, /^未找到现行有效文本第80条/);
+  // neither edition has it: no pointer to the new law
+  assert.equal(first('商标法第88条').versionNotice, '');
+  // a dated revision that is not the collected one must not be answered with the collected text
+  assert.equal(first('民间借贷规定（2020年8月修正）第26条').hits.length, 0);
+  assert.equal(first('民间借贷规定（2020修正）第25条').hits[0]?.key, 'minjian_jiedai_2020:25');
   assert.equal(tm.versionNotice, '');
   const old = first('商标法2019第57条', after).hits[0];
   assert.equal(old?.key, 'law_trademark_2019:57');
