@@ -34,6 +34,7 @@ import {
   type OfflinePackState,
 } from '../lib/pwaUpdate';
 import { classifyGlobalStatuteQuery } from '../lib/statuteSearch';
+import { OFFLINE_LAW_ARTICLE_COUNT_LABEL } from '../data/legalDataManifest';
 
 interface HomeTabProps {
   license: VerifiedLicenseInfo;
@@ -308,7 +309,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ license, onOpenInstallGuide })
           {SITE_CONFIG.heroTitle}
         </h1>
         <p className="mt-1 text-xs text-slate-300">
-          无需注册、无需配置 API Key 即可直接在浏览器本地完成最高法要素式起诉状导出、4,111 条法典检索与证据 PDF 分卷。
+          无需注册、无需配置 API Key 即可直接在浏览器本地完成最高法要素式起诉状导出、{OFFLINE_LAW_ARTICLE_COUNT_LABEL} 条法典检索与证据 PDF 分卷。
         </p>
 
         {/* Primary 3 Zero-Key First-Minute Entry Cards */}
@@ -357,7 +358,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ license, onOpenInstallGuide })
                   <BookOpen className="h-4 w-4 text-[#D1B27A] flex-none" />
                   查离线法条与司解
                 </span>
-                <span className="text-[10px] font-semibold text-[#D1B27A]">4,111条</span>
+                <span className="text-[10px] font-semibold text-[#D1B27A]">{OFFLINE_LAW_ARTICLE_COUNT_LABEL}条</span>
               </div>
               <p className="mt-1 text-[11px] leading-4 text-slate-300">
                 支持「585」「民法典第585条」0毫秒直达原文及同屏司法解释

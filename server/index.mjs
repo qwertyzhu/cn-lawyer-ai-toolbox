@@ -885,9 +885,14 @@ async function callImaOpenApi(apiPath, bodyObj) {
   if (!creds) {
     const err = new Error('服务器尚未配置腾讯 IMA OpenAPI 凭证');
     err.statusCode = 503;
+    err.publicCode = 'IMA_NOT_CONFIGURED';
+    err.publicMessage =
+      'IMA 云端案例库尚未配置：请管理员在服务器设置 IMA_OPENAPI_CLIENTID / IMA_OPENAPI_APIKEY（或 .ima-credentials.json）后重启；离线法规检索不受影响。';
     throw err;
   }
-  const resp = await fetch(`https://ima.qq.com/${apiPath}`, {
+  let resp;
+  try {
+    resp = await fetch(`https://ima.qq.com/${apiPath}`, {
     method: 'POST',
     headers: {
       'ima-openapi-clientid': creds.clientId,
@@ -895,13 +900,32 @@ async function callImaOpenApi(apiPath, bodyObj) {
       'ima-openapi-ctx': 'skill_version=1.1.9',
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(bodyObj || {}),
-  });
-  const parsed = await resp.json();
+      body: JSON.stringify(bodyObj || {}),
+    });
+  } catch {
+    const err = new Error('IMA 网络连接失败');
+    err.statusCode = 502;
+    err.publicCode = 'IMA_NETWORK_ERROR';
+    err.publicMessage = '无法连接腾讯 IMA 云端（网络中断或 ima.qq.com 不可达），请稍后重试；离线法规检索不受影响。';
+    throw err;
+  }
+  let parsed;
+  try {
+    parsed = await resp.json();
+  } catch {
+    const err = new Error(`IMA 返回非 JSON 响应 (HTTP ${resp.status})`);
+    err.statusCode = 502;
+    err.publicCode = 'IMA_UPSTREAM_ERROR';
+    err.publicMessage = `腾讯 IMA 云端暂时异常（HTTP ${resp.status}），请稍后重试。`;
+    throw err;
+  }
   if (parsed.code !== 0 && parsed.code !== undefined) {
+    const isAuth = parsed.code === 220030 || parsed.code === 110030;
     const err = new Error(parsed.msg || `IMA 接口返回错误 (${parsed.code})`);
     err.imaCode = parsed.code;
-    err.statusCode = parsed.code === 220030 || parsed.code === 110030 ? 403 : 502;
+    err.statusCode = isAuth ? 403 : 502;
+    err.publicCode = isAuth ? 'IMA_FORBIDDEN' : 'IMA_UPSTREAM_ERROR';
+    if (!isAuth) err.publicMessage = `腾讯 IMA 接口返回错误（代码 ${parsed.code}），请稍后重试。`;
     throw err;
   }
   return parsed.data || {};
@@ -2281,6 +2305,7 @@ const server = http.createServer(async (req, res) => {
     sendJson(res, status, {
       ok: false,
       error: clientMessage,
+      ...(err?.publicCode ? { code: err.publicCode } : {}),
     });
   }
 });

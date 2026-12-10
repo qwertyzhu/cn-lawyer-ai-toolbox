@@ -122,6 +122,11 @@ before(async () => {
       OVERRIDE_PUBLIC_VERIFY_JWK: JSON.stringify(keyPair.publicJwk),
       RELAY_ALLOWED_HOSTS: 'api.deepseek.com,.aliyuncs.com',
       AUTH_FAIL_BAN_THRESHOLD: '50',
+      IMA_OPENAPI_CLIENTID: '',
+      IMA_OPENAPI_APIKEY: '',
+      IMA_CLIENT_ID: '',
+      IMA_API_KEY: '',
+      HOME: tmpDataDir,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -361,4 +366,18 @@ test('H-8: Malformed percent-encoding returns 400 (no crash), path traversal blo
 
   const rHealth = await fetch(`${baseUrl}/api/health`);
   assert.equal(rHealth.status, 200);
+});
+
+test('IMA routes report a specific "not configured" error instead of a generic outage', async () => {
+  const r = await fetch(`${baseUrl}/api/ima/search`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Toolbox-License': lawyerACode },
+    body: JSON.stringify({ kb: 'law_cases', query: '违约金' }),
+  });
+  assert.equal(r.status, 503);
+  const j = await r.json();
+  assert.equal(j.ok, false);
+  assert.equal(j.code, 'IMA_NOT_CONFIGURED');
+  assert.match(j.error, /尚未配置/);
+  assert.doesNotMatch(j.error, /服务暂时不可用/);
 });

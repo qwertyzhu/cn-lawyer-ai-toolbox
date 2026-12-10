@@ -4,6 +4,7 @@ import { useToolbox } from '../context/ToolboxContext';
 import { PRACTICE_CHECKLISTS } from '../data/checklists';
 import { AI_SPECIALISTS_REGISTRY, OFFLINE_TOOLS_REGISTRY } from '../data/toolRegistry';
 import { classifyGlobalStatuteQuery } from '../lib/statuteSearch';
+import { OFFLINE_LAW_ARTICLE_COUNT_LABEL } from '../data/legalDataManifest';
 
 interface CommandSearchModalProps {
   open: boolean;
@@ -124,7 +125,7 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({ open, on
               >
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#0E223D]">
                   <BookOpen className="h-4 w-4 text-[#B89254]" />
-                  <span>在 4,111 条离线法典与司法解释中检索「{q.trim()}」</span>
+                  <span>在 {OFFLINE_LAW_ARTICLE_COUNT_LABEL} 条离线法典与司法解释中检索「{q.trim()}」</span>
                 </div>
                 <span className="text-xs text-slate-400">离线 →</span>
               </button>

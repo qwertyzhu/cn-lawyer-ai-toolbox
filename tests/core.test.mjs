@@ -23,6 +23,8 @@ import {
 } from '../src/lib/aiClient.ts';
 import {
   AI_LEGAL_DISCLAIMER,
+  OFFLINE_LAW_ARTICLE_COUNT,
+  OFFLINE_LAW_DOC_COUNT,
   checkLprDateCoverage,
   isDateOutsideHolidayCoverage,
 } from '../src/data/legalDataManifest.ts';
@@ -119,9 +121,11 @@ import {
 } from '../src/lib/spcDraftStorage.ts';
 import {
   classifyGlobalStatuteQuery,
+  normalizeLawName,
   searchStatuteEntries,
   searchStatuteEntriesDetailed,
 } from '../src/lib/statuteSearch.ts';
+import { buildStatuteItemsFromCorpus } from '../src/lib/lawCorpus.ts';
 import { describeAiReadiness } from '../src/lib/pwaUpdate.ts';
 import { toolboxStorage } from '../src/lib/storage.ts';
 import { splitPdfIntoVerifiedVolumes } from '../src/lib/pdfVolumeSplitter.ts';
@@ -1956,9 +1960,15 @@ test('v1.9.1 Adversarial Legal & Isolation Regression Suite (Appraisal 5d, Accou
       }))
     ),
   ];
-  const uncollectedInterp = searchStatuteEntriesDetailed(fullStatutes, '公司法解释三第13条', 10);
-  assert.equal(uncollectedInterp.hits.length, 0, 'Must NEVER return《公司法》第13条 for 公司法解释三第13条');
-  assert.ok(uncollectedInterp.uncollectedLawNotice.includes('公司法解释三'));
+  const companyInterp = searchStatuteEntriesDetailed(fullStatutes, '公司法解释三第13条', 10);
+  assert.equal(companyInterp.hits[0]?.key, 'interp_company_3:13');
+  assert.ok(
+    companyInterp.hits.every((h) => !h.key.startsWith('law_company_2023')),
+    'Must NEVER return《公司法》第13条 for 公司法解释三第13条'
+  );
+  const uncollectedInterp = searchStatuteEntriesDetailed(fullStatutes, '著作权法解释第13条', 10);
+  assert.equal(uncollectedInterp.hits.length, 0, 'Must NEVER return《著作权法》第13条 for 著作权法解释第13条');
+  assert.ok(uncollectedInterp.uncollectedLawNotice.includes('著作权法解释'));
 
   const clauseQuery = searchStatuteEntriesDetailed(fullStatutes, '民法典 第1165条 第2款', 5);
   assert.equal(clauseQuery.hits[0]?.key, 'civil:1165');
@@ -2034,3 +2044,131 @@ test('v1.9.1 Adversarial Legal & Isolation Regression Suite (Appraisal 5d, Accou
 
 
 
+
+function loadLawCorpus() {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  return JSON.parse(fs.readFileSync(path.resolve(dir, '../public/data/laws-offline.json'), 'utf8'));
+}
+
+test('Offline law corpus: integrity, provenance and version status', () => {
+  const corpus = loadLawCorpus();
+  assert.equal(corpus.civilArticles.length, 1260);
+  assert.equal(corpus.docCount, corpus.companionDocs.length);
+  const total = corpus.civilArticles.length + corpus.companionDocs.reduce((n, d) => n + d.items.length, 0);
+  assert.equal(corpus.totalArticles, total);
+  assert.equal(OFFLINE_LAW_ARTICLE_COUNT, total, 'legalDataManifest count must match the corpus');
+  assert.equal(OFFLINE_LAW_DOC_COUNT, corpus.companionDocs.length + 1);
+
+  const ids = new Set();
+  for (const doc of corpus.companionDocs) {
+    assert.ok(!ids.has(doc.id), `duplicate doc id ${doc.id}`);
+    ids.add(doc.id);
+    assert.ok(['current', 'pending', 'amended', 'repealed'].includes(doc.status), `${doc.id} status`);
+    assert.ok(Array.isArray(doc.aliases) && doc.aliases.length > 0, `${doc.id} needs aliases`);
+    assert.equal(doc.count, doc.items.length, `${doc.id} count`);
+    if (doc.sourceUrl) assert.match(doc.sourceUrl, /^https:\/\/flk\.npc\.gov\.cn\//);
+    if (doc.effectiveFrom) assert.match(doc.effectiveFrom, /^\d{4}-\d{2}-\d{2}$/);
+    const seen = new Set();
+    for (const it of doc.items) {
+      const k = `${it.no}-${it.sub || 0}`;
+      assert.ok(!seen.has(k), `${doc.id} duplicate article ${it.label}`);
+      seen.add(k);
+      assert.ok(it.no > 0 && String(it.text || '').trim(), `${doc.id} ${it.label} empty`);
+    }
+  }
+  for (const a of corpus.civilArticles) {
+    for (const r of a.interpRefs || []) assert.ok(r.docTitle && r.snippet, `civil ${a.no} has an empty interpRef`);
+  }
+
+  // Trademark law: the 2019 text is in force; the 2026 revision only from 2027-01-01.
+  const tm = corpus.companionDocs.filter((d) => d.fullTitle === '中华人民共和国商标法');
+  assert.deepEqual(tm.map((d) => d.status).sort(), ['current', 'pending']);
+  assert.equal(tm.find((d) => d.status === 'current').effectiveFrom, '2019-11-01');
+  assert.equal(tm.find((d) => d.status === 'pending').effectiveFrom, '2027-01-01');
+
+  for (const id of [
+    'law_labor_contract',
+    'interp_labor_1_2020',
+    'law_criminal',
+    'law_criminal_procedure',
+    'law_admin_litigation',
+    'law_patent',
+    'interp_company_3',
+    'reg_litigation_fees',
+    'interp_exec_objection',
+  ]) {
+    assert.ok(ids.has(id), `missing ${id}`);
+  }
+});
+
+test('Statute search: lawyer shorthand, current-version default and keyword synonyms', () => {
+  const items = buildStatuteItemsFromCorpus(loadLawCorpus());
+  const first = (q) => searchStatuteEntriesDetailed(items, q, 10);
+
+  assert.equal(normalizeLawName('建工解释(1)'), '建工解释（一）');
+  assert.equal(normalizeLawName('婚姻家庭编司法解释一'), '婚姻家庭编解释（一）');
+
+  for (const [q, key] of [
+    ['担保解释第18条', 'danbao_2020:18'],
+    ['民法典担保制度解释第18条', 'danbao_2020:18'],
+    ['建工解释一第1条', 'jiangong_1_2020:1'],
+    ['建设工程施工合同解释（一）第1条', 'jiangong_1_2020:1'],
+    ['人身损害赔偿解释第7条', 'rensun_2022:7'],
+    ['人损解释第7条', 'rensun_2022:7'],
+    ['婚姻家庭编解释一第29条', 'hunyin_1_2020:29'],
+    ['婚姻家庭编解释（二）第5条', 'hunyin_2_2025:5'],
+    ['新公司法第21条', 'law_company_2023:21'],
+    ['公司法第21条', 'law_company_2023:21'],
+    ['消法第55条', 'law_consumer_2013:55'],
+    ['劳动合同法第47条', 'law_labor_contract:47'],
+    ['劳动合同法实施条例第27条', 'reg_labor_contract_impl:27'],
+    ['劳动争议解释一第44条', 'interp_labor_1_2020:44'],
+    ['刑法第264条', 'law_criminal:264'],
+    ['刑法第133条之一', 'law_criminal:133-1'],
+    ['刑诉解释第1条', 'interp_criminal_procedure_2021:1'],
+    ['行诉法第12条', 'law_admin_litigation:12'],
+    ['专利法第11条', 'law_patent:11'],
+    ['民诉解释第90条', 'interp_civil_proc_2022:90'],
+    ['证据规定第90条', 'interp_evidence_2019:90'],
+    ['查扣冻规定第1条', 'interp_seizure:1'],
+  ]) {
+    const r = first(q);
+    assert.equal(r.hits[0]?.key, key, `${q} -> ${r.hits[0]?.key} ${r.uncollectedLawNotice}`);
+  }
+  assert.equal(first('刑法第133条').hits.length, 1, '第133条 must not also return 第133条之一');
+  assert.ok(first('劳动合同法第10条').hits.every((h) => h.docId === 'law_labor_contract'));
+  assert.ok(first('公司法第1条').hits.every((h) => h.docId === 'law_company_2023'));
+
+  // Not-yet-effective trademark revision is never returned by default
+  const tm = first('商标法第57条');
+  assert.equal(tm.hits[0]?.key, 'law_trademark_2019:57');
+  assert.match(tm.hits[0].text, /侵犯注册商标专用权/);
+  assert.ok(tm.hits.every((h) => h.status !== 'pending'));
+  assert.match(tm.versionNotice, /2027-01-01/);
+  assert.equal(first('新商标法第57条').hits[0]?.key, 'law_trademark_2026:57');
+  assert.ok(first('57').hits.every((h) => h.status !== 'pending'));
+  assert.ok(first('注册商标专用权').hits.every((h) => h.status !== 'pending'));
+
+  // Keyword search reaches labor law and understands everyday phrasing
+  for (const q of ['经济补偿', '补偿金', '解除劳动合同补偿']) {
+    const r = first(q);
+    assert.ok(r.hits.some((h) => h.key === 'law_labor_contract:47'), `${q} should find 劳动合同法第47条`);
+  }
+
+  // Uncollected interpretations stay strict and suggest what is collected
+  const unc = first('著作权法解释第13条');
+  assert.equal(unc.hits.length, 0);
+  assert.ok(unc.suggestions.some((t) => t.includes('著作权')));
+  assert.equal(first('公司法解释六第1条').hits.length, 0);
+
+  // Home / ⌘K router keeps 之一 and series numbers
+  assert.equal(classifyGlobalStatuteQuery('刑法第133条之一').statuteQuery, '刑法第133条之一');
+  const routed = classifyGlobalStatuteQuery('建工解释（一）第1条');
+  assert.equal(searchStatuteEntries(items, routed.statuteQuery, 3)[0]?.key, 'jiangong_1_2020:1');
+
+  // Civil Code -> interpretation links are populated from linkedCivil
+  const civil585 = items.find((x) => x.key === 'civil:585');
+  assert.ok(civil585.interpRefs.length > 0, '民法典第585条 must list linked interpretations');
+  const withRefs = items.filter((x) => x.docId === 'civil' && x.interpRefs.length > 0).length;
+  assert.ok(withRefs > 280, `only ${withRefs} Civil Code articles have linked interpretations`);
+});

@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { useToolbox } from '../context/ToolboxContext';
-import { AI_LEGAL_DISCLAIMER } from '../data/legalDataManifest';
+import { AI_LEGAL_DISCLAIMER, OFFLINE_LAW_ARTICLE_COUNT_LABEL } from '../data/legalDataManifest';
 import { streamAiCompletion } from '../lib/aiClient';
 import { copyToClipboard } from '../lib/clipboard';
 import { decryptWithPassphrase } from '../lib/cryptoVault';
@@ -38,6 +38,7 @@ export interface OfflineLawLite {
   articleLabel: string;
   summary?: string;
   text: string;
+  status?: string;
 }
 
 interface PublicKbMeta {
@@ -118,6 +119,7 @@ function matchLocalOfflineLaws(
 
   const scored: { item: OfflineLawLite; score: number }[] = [];
   for (const st of statutes) {
+    if (st.status === 'pending') continue;
     const hay = `${st.lawTitle} ${st.articleLabel} ${st.summary || ''} ${st.text}`;
     let hits = 0;
     let score = 0;
@@ -555,10 +557,10 @@ export const ImaCloudLibraryPanel: React.FC<{
     setQaMatchedFiles([]);
     setQaExtractedDocs([]);
     setQaMatchedLaws([]);
-    setQaStageText('第 1/3 步：正在联合检索 4.48 万份《法律法规案例库》与 4,111 条离线核心法典…');
+    setQaStageText(`第 1/3 步：正在联合检索 4.48 万份《法律法规案例库》与 ${OFFLINE_LAW_ARTICLE_COUNT_LABEL} 条离线核心法典…`);
 
     try {
-      // Stage 1: Smart multi-term search on IMA law_cases (gracefully degrades to local 4,111 statutes if IMA OpenAPI is not configured)
+      // Stage 1: Smart multi-term search on IMA law_cases (gracefully degrades to local offline statutes if IMA OpenAPI is not configured)
       let terms: string[] = q.split(/[\s，,。；;？?！!、]+/).filter((s) => s.length >= 2).slice(0, 4);
       let matchedItems: ImaEntryItem[] = [];
 
@@ -584,7 +586,7 @@ export const ImaCloudLibraryPanel: React.FC<{
           }
         } catch (err) {
           if ((err as Error)?.name === 'AbortError') throw err;
-          // Static deployment or unconfigured IMA API -> gracefully continue with local 4,111 offline laws!
+          // Static deployment or unconfigured IMA API -> gracefully continue with local offline laws!
         }
       }
 
@@ -740,14 +742,14 @@ export const ImaCloudLibraryPanel: React.FC<{
           当前处于断网离线模式，无法连接腾讯 IMA 云端案例库
         </h3>
         <p className="text-xs text-amber-900 max-w-md mx-auto leading-5">
-          联网后即可对 4.48 万份《法律法规案例库（持续更新）》进行带出处 AI 问答与 PDF 原文直读。断网期间请使用旁侧已缓存的 4,111 条离线核心法规库。
+          联网后即可对 4.48 万份《法律法规案例库（持续更新）》进行带出处 AI 问答与 PDF 原文直读。断网期间请使用旁侧已缓存的 {OFFLINE_LAW_ARTICLE_COUNT_LABEL} 条离线核心法规库。
         </p>
         <button
           type="button"
           onClick={onSwitchToOffline}
           className="rounded-md bg-[#0E223D] px-4 py-2 text-xs font-bold text-white"
         >
-          切换至离线核心法规库（4,111条）→
+          切换至离线核心法规库（{OFFLINE_LAW_ARTICLE_COUNT_LABEL}条）→
         </button>
       </div>
     );
@@ -831,7 +833,7 @@ export const ImaCloudLibraryPanel: React.FC<{
         </div>
 
         <div className="text-[11px] text-slate-400 leading-4">
-          说明：外部第三方维护的《国家法律知识库》受腾讯接口权限限制（代码 220030），不支持第三方接口直读原文，因此已改为一键直达 IMA 官方端查阅；本箱内直读与 AI 问答专注服务您 100% 可调原件的 4.48 万份《法律法规案例库》+ 本地 4,111 条离线法典。
+          说明：外部第三方维护的《国家法律知识库》受腾讯接口权限限制（代码 220030），不支持第三方接口直读原文，因此已改为一键直达 IMA 官方端查阅；本箱内直读与 AI 问答专注服务您 100% 可调原件的 4.48 万份《法律法规案例库》+ 本地 {OFFLINE_LAW_ARTICLE_COUNT_LABEL} 条离线法典。
         </div>
       </div>
 
@@ -1188,7 +1190,7 @@ export const ImaCloudLibraryPanel: React.FC<{
               {qaMatchedLaws.length > 0 && (
                 <div className="space-y-2 pt-2 border-t border-[#EFECE5]">
                   <div className="text-[11px] font-bold text-[#0E223D]">
-                    二、本箱离线核心法典同步命中条文（4,111 条权威条文）：
+                    二、本箱离线核心法典同步命中条文（{OFFLINE_LAW_ARTICLE_COUNT_LABEL} 条权威条文）：
                   </div>
                   <div className="space-y-1.5">
                     {qaMatchedLaws.map((law, idx) => (
