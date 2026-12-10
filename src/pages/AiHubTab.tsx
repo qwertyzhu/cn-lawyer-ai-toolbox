@@ -41,6 +41,7 @@ import {
 import { useToolbox } from '../context/ToolboxContext';
 import { ImageRedactModal } from '../components/ImageRedactModal';
 import { LegalMarkdownView } from '../components/LegalMarkdownView';
+import { CitationCheckPanel } from '../components/CitationCheckPanel';
 import { AI_LEGAL_DISCLAIMER } from '../data/legalDataManifest';
 import { AI_SPECIALISTS_REGISTRY } from '../data/toolRegistry';
 import {
@@ -1718,6 +1719,7 @@ export const AiHubTab: React.FC = () => {
                             {visibleAns}
                           </div>
                         )}
+                        <CitationCheckPanel content={visibleAns} />
                         <div className="pt-2 border-t border-[#EFEAE0] text-[11px] text-[#8A6529]">
                           {AI_LEGAL_DISCLAIMER}
                         </div>

@@ -1,0 +1,93 @@
+import { matchLawHintLevel, searchStatuteEntriesDetailed, type SearchableStatuteItem } from './statuteSearch.ts';
+
+export type CitationState = 'verified' | 'flagged' | 'missing_article' | 'uncollected';
+
+export interface CitationCheck<T extends SearchableStatuteItem> {
+  /** The citation as written in the text, e.g. 《劳动合同法》第四十七条 */
+  raw: string;
+  /** Normalised lookup query, e.g. 劳动合同法第四十七条 */
+  query: string;
+  state: CitationState;
+  hit?: T;
+  detail: string;
+}
+
+const NUM = '[零〇一二两三四五六七八九十百千\\d]+';
+const BOOK_CITE_RE = new RegExp(`《([^》]{2,40})》\\s*第\\s*(${NUM})\\s*条(?:之(${NUM}))?`, 'g');
+const BARE_CITE_RE = new RegExp(
+  `([\\u4e00-\\u9fa5（）()一二三四五六七八九十]{1,30}?(?:法典|法|条例|解释（[一二三四五六七八九十]+）|解释[一二三四五六七八九十]*|规定|办法))\\s*第\\s*(${NUM})\\s*条(?:之(${NUM}))?`,
+  'g'
+);
+const LEAD_WORDS_RE = /^(?:根据|依据|依照|按照|参照|适用|违反|结合|对照|符合|见|即|及|和|与|或|以及|并|且|、|，|的)+/;
+const BACK_REFERENCE_RE = /^(?:同法|该法|本法|上述法|前述法|该条例|本条例|本解释|该解释|本规定|该规定)$/;
+
+/**
+ * Finds statute citations in AI output and checks each against the offline corpus, so a fabricated
+ * article number or an uncollected law is flagged before the text is relied on.
+ */
+export function checkCitations<T extends SearchableStatuteItem>(text: string, items: T[], limit = 30): CitationCheck<T>[] {
+  const out: CitationCheck<T>[] = [];
+  const seen = new Set<string>();
+  const covered: Array<[number, number]> = [];
+  const docReps: T[] = [];
+  const repKeys = new Set<string>();
+  for (const it of items) {
+    const k = it.docId || it.lawTitle;
+    if (!repKeys.has(k)) {
+      repKeys.add(k);
+      docReps.push(it);
+    }
+  }
+
+  const push = (raw: string, law: string, no: string, sub: string | undefined) => {
+    const article = `第${no}条${sub ? `之${sub}` : ''}`;
+    const query = `${law}${article}`;
+    if (seen.has(query) || out.length >= limit) return;
+    seen.add(query);
+    const res = searchStatuteEntriesDetailed(items, query, 1);
+    const hit = res.hits[0];
+    if (hit) {
+      const flagged = hit.status === 'pending' || hit.status === 'amended' || hit.status === 'repealed';
+      out.push({
+        raw,
+        query,
+        state: flagged ? 'flagged' : 'verified',
+        hit,
+        detail: flagged
+          ? `离线库中该条为「${hit.status === 'pending' ? '尚未施行' : hit.status === 'amended' ? '已被修改' : '已废止'}」版本，请核对时效`
+          : `已与离线库《${hit.lawTitle}》${hit.articleLabel}核对条号`,
+      });
+    } else if (res.uncollectedLawNotice) {
+      out.push({ raw, query, state: 'uncollected', detail: `离线库未收录《${law}》，无法核对，请到国家法律法规数据库核实` });
+    } else {
+      out.push({
+        raw,
+        query,
+        state: 'missing_article',
+        detail: res.versionNotice || `离线库收录了该法，但没有${article}：条号可能有误或为 AI 编造`,
+      });
+    }
+  };
+
+  for (const m of text.matchAll(BOOK_CITE_RE)) {
+    covered.push([m.index!, m.index! + m[0].length]);
+    push(m[0], m[1].trim(), m[2], m[3]);
+  }
+
+  for (const m of text.matchAll(BARE_CITE_RE)) {
+    const start = m.index!;
+    if (covered.some(([a, b]) => start < b && start + m[0].length > a)) continue;
+    const name = m[1].replace(LEAD_WORDS_RE, '');
+    if (name.length < 2 || BACK_REFERENCE_RE.test(name)) continue;
+    // "公司违反了劳动合同法" → the longest suffix that is a collected document's title or alias
+    let law = '';
+    for (let i = 0; i <= name.length - 2 && !law; i++) {
+      const cand = name.slice(i);
+      if (docReps.some((r) => matchLawHintLevel(cand, r) === 'exact')) law = cand;
+    }
+    if (!law) law = name.replace(/^.*[了的在将按是对向由被为]/, '');
+    if (law.length < 2) continue;
+    push(m[0].slice(Math.max(0, m[0].indexOf(law))), law, m[2], m[3]);
+  }
+  return out;
+}

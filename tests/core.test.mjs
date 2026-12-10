@@ -126,6 +126,7 @@ import {
   searchStatuteEntriesDetailed,
 } from '../src/lib/statuteSearch.ts';
 import { buildStatuteItemsFromCorpus } from '../src/lib/lawCorpus.ts';
+import { checkCitations } from '../src/lib/citationCheck.ts';
 import { describeAiReadiness } from '../src/lib/pwaUpdate.ts';
 import { toolboxStorage } from '../src/lib/storage.ts';
 import { splitPdfIntoVerifiedVolumes } from '../src/lib/pdfVolumeSplitter.ts';
@@ -2222,4 +2223,19 @@ test('Statute search: review regressions (regulations, split articles, amendment
   const old = first('商标法2019第57条', after).hits[0];
   assert.equal(old?.key, 'law_trademark_2019:57');
   assert.equal(old.status, 'amended');
+});
+
+test('AI citation check: verifies, flags and rejects cited articles against the offline corpus', () => {
+  const items = buildStatuteItemsFromCorpus(loadLawCorpus(), '2026-12-10');
+  const text =
+    '根据《民法典》第五百八十五条，以及公司违反了劳动合同法第47条的规定；另见《劳动合同法》第99条、著作权法实施条例第13条、刑法第390条。同法第3条不核对。';
+  const checks = checkCitations(text, items);
+  const byQuery = Object.fromEntries(checks.map((c) => [c.query, c]));
+  assert.equal(byQuery['民法典第五百八十五条']?.state, 'verified');
+  assert.equal(byQuery['劳动合同法第47条']?.state, 'verified');
+  assert.equal(byQuery['劳动合同法第47条'].hit.key, 'law_labor_contract:47');
+  assert.equal(byQuery['劳动合同法第99条']?.state, 'missing_article');
+  assert.equal(byQuery['著作权法实施条例第13条']?.state, 'uncollected');
+  assert.equal(byQuery['刑法第390条']?.state, 'flagged');
+  assert.equal(checks.length, 5);
 });
