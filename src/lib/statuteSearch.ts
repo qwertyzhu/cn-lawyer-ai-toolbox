@@ -26,6 +26,7 @@ export interface SearchableStatuteItem {
   /** current | pending (not yet in force) | amended | repealed */
   status?: string;
   effectiveFrom?: string;
+  promulgatedAt?: string;
 }
 
 const CN_DIGIT_VAL: Record<string, number> = {
@@ -172,6 +173,17 @@ export function matchLawHintLevel(hint: string, item: SearchableStatuteItem): 'e
   const nh = normalizeLawName(clean);
   const prof = profileOf(item);
   if (prof.names.includes(nh)) return 'exact';
+
+  // "劳动合同法（2007年版）" asks for one edition: never answer with another edition's text
+  const wantedYear = nh.match(/(?:19|20)\d{2}/)?.[0];
+  if (
+    wantedYear &&
+    !prof.names.some((n) => n.includes(wantedYear)) &&
+    !(item.effectiveFrom || '').startsWith(wantedYear) &&
+    !(item.promulgatedAt || '').startsWith(wantedYear)
+  ) {
+    return null;
+  }
 
   const asksForInterp = INTERP_WORD_RE.test(nh);
   if (asksForInterp && !prof.isInterp) {
@@ -381,10 +393,26 @@ export interface DetailedStatuteSearchResult<T extends SearchableStatuteItem> {
 }
 
 const isPending = (x: SearchableStatuteItem) => x.status === 'pending';
-/** A whole document replaced by a newer edition now in force (not an article flagged by an amendment). */
-const isSupersededIn = (pool: SearchableStatuteItem[]) => (x: SearchableStatuteItem) =>
-  x.status === 'amended' &&
-  pool.some((y) => y.docId !== x.docId && y.fullLawTitle === x.fullLawTitle && y.status === 'current');
+
+/**
+ * Drops whole documents replaced by a newer edition now in force (same title, another docId with
+ * current text). Articles flagged by an amendment inside the current edition are kept.
+ */
+export function dropSupersededEditions<T extends Pick<SearchableStatuteItem, 'docId' | 'fullLawTitle' | 'status'>>(
+  pool: T[]
+): T[] {
+  const currentDocsByTitle = new Map<string, Set<string | undefined>>();
+  for (const y of pool) {
+    if (y.status !== 'current') continue;
+    if (!currentDocsByTitle.has(y.fullLawTitle)) currentDocsByTitle.set(y.fullLawTitle, new Set());
+    currentDocsByTitle.get(y.fullLawTitle)!.add(y.docId);
+  }
+  return pool.filter((x) => {
+    if (x.status !== 'amended') return true;
+    const docs = currentDocsByTitle.get(x.fullLawTitle);
+    return !docs || ![...docs].some((id) => id !== x.docId);
+  });
+}
 
 function articleLabelOf(parsed: ParsedStatuteQuery): string {
   return `第${parsed.exactNo}条${parsed.exactSub ? `之${CN_SERIES[parsed.exactSub] || parsed.exactSub}` : ''}`;
@@ -427,8 +455,8 @@ function scopeByLawHint<T extends SearchableStatuteItem>(
     heldBackPending = scoped.find(isPending) || null;
     scoped = scoped.filter((x) => !isPending(x));
   }
-  const superseded = isSupersededIn(scoped);
-  if (scoped.some((x) => !superseded(x))) scoped = scoped.filter((x) => !superseded(x));
+  const withoutSuperseded = dropSupersededEditions(scoped);
+  if (withoutSuperseded.length > 0) scoped = withoutSuperseded;
   return { scoped, heldBackPending };
 }
 
@@ -465,7 +493,7 @@ export function searchStatuteEntriesDetailed<T extends SearchableStatuteItem>(
       }，条文序号可能已调整；如需对照新法，请检索「${altName}${art}」。`;
     }
   } else {
-    pool = scopedEntries.filter((x) => !isPending(x));
+    pool = dropSupersededEditions(scopedEntries.filter((x) => !isPending(x)));
   }
 
   if (parsed.exactNo !== null && parsed.keywords.length === 0) {

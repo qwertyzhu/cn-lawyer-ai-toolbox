@@ -2207,6 +2207,17 @@ test('Statute search: review regressions (regulations, split articles, amendment
   assert.equal(tm.hits[0]?.key, 'law_trademark_2026:57');
   assert.equal(tm.hits[0].status, 'current');
   assert.ok(tm.hits.every((h) => h.docId !== 'law_trademark_2019'));
+
+  // keyword search (no law hint) also holds back the superseded edition
+  const kw = first('商标法 侵权', after);
+  assert.ok(kw.hits.length > 0);
+  assert.ok(kw.hits.every((h) => h.docId !== 'law_trademark_2019'));
+
+  // a named edition we do not hold is reported, not answered with another edition
+  const oldEd = first('劳动合同法（2007年版）第57条');
+  assert.equal(oldEd.hits.length, 0);
+  assert.ok(oldEd.uncollectedLawNotice);
+  assert.equal(first('劳动合同法（2012年修正）第57条').hits[0]?.key, 'law_labor_contract:57');
   assert.equal(tm.versionNotice, '');
   const old = first('商标法2019第57条', after).hits[0];
   assert.equal(old?.key, 'law_trademark_2019:57');

@@ -22,6 +22,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { dropSupersededEditions } from '../lib/statuteSearch';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { useToolbox } from '../context/ToolboxContext';
 import { AI_LEGAL_DISCLAIMER, OFFLINE_LAW_ARTICLE_COUNT_LABEL } from '../data/legalDataManifest';
@@ -33,12 +34,14 @@ import { getSavedLicense } from '../lib/licenseEngine';
 
 export interface OfflineLawLite {
   key: string;
+  docId?: string;
   lawTitle: string;
   fullLawTitle: string;
   articleLabel: string;
   summary?: string;
   text: string;
   status?: string;
+  note?: string;
 }
 
 /** Static hosts (e.g. the GitHub Pages demo) answer /api/* with an HTML page instead of JSON. */
@@ -129,7 +132,7 @@ function matchLocalOfflineLaws(
   if (cleanTerms.length === 0) return [];
 
   const scored: { item: OfflineLawLite; score: number }[] = [];
-  for (const st of statutes) {
+  for (const st of dropSupersededEditions(statutes)) {
     if (st.status === 'pending') continue;
     const hay = `${st.lawTitle} ${st.articleLabel} ${st.summary || ''} ${st.text}`;
     let hits = 0;
@@ -663,7 +666,9 @@ export const ImaCloudLibraryPanel: React.FC<{
             localLaws
               .map(
                 (l, i) =>
-                  `[法条${i + 1}] 《${l.fullLawTitle}》${l.articleLabel}：\n${l.text}`
+                  `[法条${i + 1}] 《${l.fullLawTitle}》${l.articleLabel}：\n${l.text}${
+                    l.status === 'amended' && l.note ? `\n【注意：${l.note}】` : ''
+                  }`
               )
               .join('\n\n')
         );
