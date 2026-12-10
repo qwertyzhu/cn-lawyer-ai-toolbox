@@ -1,4 +1,4 @@
-import { matchLawHintLevel, searchStatuteEntriesDetailed, type SearchableStatuteItem } from './statuteSearch.ts';
+import { bookTitle, matchLawHintLevel, searchStatuteEntriesDetailed, type SearchableStatuteItem } from './statuteSearch.ts';
 
 export type CitationState = 'verified' | 'flagged' | 'missing_article' | 'uncollected';
 
@@ -62,7 +62,7 @@ export function checkCitations<T extends SearchableStatuteItem>(text: string, it
         raw,
         query,
         state: 'uncollected',
-        detail: `离线库未收录《${law}》（仅近似匹配到《${hit.lawTitle}》，不作核验），请到国家法律法规数据库核实`,
+        detail: `离线库未收录《${law}》（仅近似匹配到${bookTitle(hit.lawTitle)}，不作核验），请到国家法律法规数据库核实`,
       });
       return;
     }
@@ -88,7 +88,7 @@ export function checkCitations<T extends SearchableStatuteItem>(text: string, it
         hit,
         detail: flagged
           ? `离线库中该条为「${hit.status === 'pending' ? '尚未施行' : hit.status === 'amended' ? '已被修改' : '已废止'}」版本，请核对时效`
-          : `已与离线库《${hit.lawTitle}》${hit.articleLabel}核对条号`,
+          : `已与离线库${bookTitle(hit.lawTitle)}${hit.articleLabel}核对条号`,
       });
     } else if (res.uncollectedLawNotice) {
       out.push({ raw, query, state: 'uncollected', detail: `离线库未收录《${law}》，无法核对，请到国家法律法规数据库核实` });

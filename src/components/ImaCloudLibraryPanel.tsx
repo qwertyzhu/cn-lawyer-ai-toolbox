@@ -22,7 +22,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { dropSupersededEditions } from '../lib/statuteSearch';
+import { bookTitle, dropSupersededEditions } from '../lib/statuteSearch';
 import { CitationCheckPanel } from './CitationCheckPanel';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { useToolbox } from '../context/ToolboxContext';
@@ -667,7 +667,7 @@ export const ImaCloudLibraryPanel: React.FC<{
             localLaws
               .map(
                 (l, i) =>
-                  `[法条${i + 1}] 《${l.fullLawTitle}》${l.articleLabel}：\n${l.text}${
+                  `[法条${i + 1}] ${bookTitle(l.fullLawTitle)}${l.articleLabel}：\n${l.text}${
                     l.status === 'amended' && l.note ? `\n【注意：${l.note}】` : ''
                   }`
               )
@@ -1220,14 +1220,14 @@ export const ImaCloudLibraryPanel: React.FC<{
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-bold text-[#0E223D]">
-                            [法条{idx + 1}] 《{law.fullLawTitle}》{law.articleLabel}
+                            [法条{idx + 1}] {bookTitle(law.fullLawTitle)}{law.articleLabel}
                             {law.summary ? ` 〔${law.summary}〕` : ''}
                           </span>
                           <button
                             type="button"
                             onClick={async () => {
-                              await copyToClipboard(`《${law.fullLawTitle}》${law.articleLabel}：\n${law.text}`);
-                              showToast(`已复制《${law.lawTitle}》${law.articleLabel}`);
+                              await copyToClipboard(`${bookTitle(law.fullLawTitle)}${law.articleLabel}：\n${law.text}`);
+                              showToast(`已复制${bookTitle(law.lawTitle)}${law.articleLabel}`);
                             }}
                             className="flex-none text-[11px] font-semibold text-[#7A5922] hover:underline"
                           >

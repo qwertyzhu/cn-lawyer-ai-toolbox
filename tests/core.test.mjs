@@ -120,6 +120,7 @@ import {
   switchSpcTemplatePreservingDrafts,
 } from '../src/lib/spcDraftStorage.ts';
 import {
+  bookTitle,
   classifyGlobalStatuteQuery,
   normalizeLawName,
   searchStatuteEntries,
@@ -2303,4 +2304,18 @@ test('2020 amendment document numbers match the SPC decisions', () => {
   // 法释〔2020〕17号 amended 27 civil interpretations, 〔2020〕19号 amended 18 IP interpretations
   assert.equal(docs.qufensuoyou_2020.docNo, '法释〔2020〕17号');
   assert.equal(docs.jishuhetong_2020.docNo, '法释〔2020〕19号');
+});
+
+test('Nested law titles cite as 《…〈…〉…》 and that form resolves', () => {
+  assert.equal(
+    bookTitle('最高人民法院关于适用《中华人民共和国民事诉讼法》的解释'),
+    '《最高人民法院关于适用〈中华人民共和国民事诉讼法〉的解释》'
+  );
+  assert.equal(bookTitle('民法典'), '《民法典》');
+  const items = buildStatuteItemsFromCorpus(loadLawCorpus(), '2026-12-10');
+  const hit = searchStatuteEntriesDetailed(items, '《最高人民法院关于适用〈中华人民共和国民事诉讼法〉的解释》第1条').hits[0];
+  assert.equal(hit?.key, 'interp_civil_proc_2022:1');
+  const c = checkCitations('依据《最高人民法院关于适用〈中华人民共和国民事诉讼法〉的解释》第90条', items)[0];
+  assert.equal(c?.state, 'verified');
+  assert.equal(c.hit.key, 'interp_civil_proc_2022:90');
 });

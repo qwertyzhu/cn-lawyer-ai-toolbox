@@ -3,7 +3,7 @@ import { BookOpen, CheckSquare, Search, Sparkles, Wrench, X } from 'lucide-react
 import { useToolbox } from '../context/ToolboxContext';
 import { PRACTICE_CHECKLISTS } from '../data/checklists';
 import { AI_SPECIALISTS_REGISTRY, OFFLINE_TOOLS_REGISTRY } from '../data/toolRegistry';
-import { classifyGlobalStatuteQuery, searchStatuteEntriesDetailed } from '../lib/statuteSearch';
+import { bookTitle, classifyGlobalStatuteQuery, searchStatuteEntriesDetailed } from '../lib/statuteSearch';
 import {
   buildStatuteItemsFromCorpus,
   getCachedLawCorpus,
@@ -143,7 +143,7 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({ open, on
             <div className="rounded-lg border border-[#EAE5DA] bg-white p-3 text-xs" data-testid="cmdk-statute-preview">
               <div className="flex items-center gap-1.5 font-bold text-[#11151C]">
                 <span className="truncate">
-                  《{results.lookup.hits[0].lawTitle}》{results.lookup.hits[0].articleLabel}
+                  {bookTitle(results.lookup.hits[0].lawTitle)}{results.lookup.hits[0].articleLabel}
                 </span>
                 {results.lookup.hits[0].status && results.lookup.hits[0].status !== 'current' && (
                   <span className="flex-none rounded border border-amber-200 bg-amber-50 px-1.5 py-px text-[10px] font-medium text-amber-800">
