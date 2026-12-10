@@ -18,8 +18,13 @@ const TONE: Record<CitationState, string> = {
 const MARK: Record<CitationState, string> = { verified: '✓', flagged: '!', uncollected: '?', missing_article: '✗' };
 
 /** Checks every statute an AI answer cites against the offline corpus. */
-export const CitationCheckPanel: React.FC<{ content: string }> = ({ content }) => {
+/**
+ * `inline` shows the matched article in place instead of switching to the statute page, for hosts
+ * whose answer would be lost on navigation (the IMA Q&A panel).
+ */
+export const CitationCheckPanel: React.FC<{ content: string; inline?: boolean }> = ({ content, inline = false }) => {
   const { openLawsSearch } = useToolbox();
+  const [openQuery, setOpenQuery] = useState<string | null>(null);
   const [corpus, setCorpus] = useState<LawsCorpusPayload | null>(getCachedLawCorpus);
 
   useEffect(() => {
@@ -54,13 +59,31 @@ export const CitationCheckPanel: React.FC<{ content: string }> = ({ content }) =
             key={c.query}
             type="button"
             title={c.detail}
-            onClick={() => openLawsSearch(c.query, 'statutes')}
+            onClick={() =>
+              inline ? setOpenQuery((q) => (q === c.query ? null : c.query)) : openLawsSearch(c.query, 'statutes')
+            }
+            aria-expanded={inline ? openQuery === c.query : undefined}
             className={`rounded-full border px-2 py-0.5 text-[11px] hover:opacity-80 ${TONE[c.state]}`}
           >
             {MARK[c.state]} {c.raw}
           </button>
         ))}
       </div>
+      {inline &&
+        (() => {
+          const c = checks.find((x) => x.query === openQuery);
+          if (!c) return null;
+          return (
+            <div className="mt-2 rounded border border-[#EAE2D0] bg-white p-2 text-[11px] leading-5 text-slate-700">
+              <div className="font-semibold text-[#11151C]">{c.detail}</div>
+              {c.hit && (
+                <p className="mt-1 whitespace-pre-wrap">
+                  《{c.hit.fullLawTitle}》{c.hit.articleLabel}：{c.hit.text}
+                </p>
+              )}
+            </div>
+          );
+        })()}
       {bad > 0 && (
         <p className="mt-1.5 text-[11px] leading-4 text-red-700">
           标 ✗ 的条文在离线库对应法规中不存在，可能是 AI 编造或条号错误，引用前务必核对原文。
