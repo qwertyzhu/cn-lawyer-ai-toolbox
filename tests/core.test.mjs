@@ -2218,6 +2218,16 @@ test('Statute search: review regressions (regulations, split articles, amendment
   assert.equal(oldEd.hits.length, 0);
   assert.ok(oldEd.uncollectedLawNotice);
   assert.equal(first('劳动合同法（2012年修正）第57条').hits[0]?.key, 'law_labor_contract:57');
+  // the year can also come from the interpretation's document number (法释〔2022〕11号)
+  assert.equal(first('民诉法解释（2022年修正）第90条').hits[0]?.key, 'interp_civil_proc_2022:90');
+  // naming the replaced edition keeps it in keyword search after rollover
+  const oldTm = first('商标法2019 侵权', after);
+  assert.ok(oldTm.hits.length > 0);
+  assert.ok(oldTm.hits.every((h) => h.docId === 'law_trademark_2019'));
+  // an article only the pending edition has: the notice must not claim current text is shown
+  const only2026 = first('商标法第80条');
+  assert.equal(only2026.hits.length, 0);
+  assert.match(only2026.versionNotice, /^现行有效文本没有第80条/);
   assert.equal(tm.versionNotice, '');
   const old = first('商标法2019第57条', after).hits[0];
   assert.equal(old?.key, 'law_trademark_2019:57');
