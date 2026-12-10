@@ -2276,5 +2276,11 @@ test('AI citation check: verifies, flags and rejects cited articles against the 
   // a bare 司法解释第N条 names no document: it is neither checked nor reported as a missing article
   assert.equal(checkCitations('待补填一审起诉日期（司法解释第31条）；根据司法解释第31条', items).length, 0);
   assert.equal(checkCitations('（劳动合同法第47条）', items)[0]?.state, 'verified');
+  const foreign = checkCitations('涉外民事关系法律适用法司法解释（一）第1条', items)[0];
+  assert.equal(foreign?.state, 'uncollected');
+  assert.match(foreign.query, /^涉外民事关系法律适用法司法解释（一）第1条$/);
+  const named = checkCitations('参照海商法的司法解释第3条', items)[0];
+  assert.equal(named?.state, 'uncollected');
+  assert.match(named.query, /海商法的司法解释第3条$/);
   assert.equal(checks.length, 5);
 });

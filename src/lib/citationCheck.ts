@@ -110,7 +110,8 @@ export function checkCitations<T extends SearchableStatuteItem>(text: string, it
   for (const m of text.matchAll(BARE_CITE_RE)) {
     const start = m.index!;
     if (covered.some(([a, b]) => start < b && start + m[0].length > a)) continue;
-    const name = m[1].replace(LEAD_WORDS_RE, '');
+    // （司法解释第31条）: drop text before an opening bracket that is never closed, keep 解释（一）
+    const name = m[1].replace(/^.*[（(](?=[^（()）]*$)/, '').replace(LEAD_WORDS_RE, '');
     if (name.length < 2 || BACK_REFERENCE_RE.test(name)) continue;
     // "公司违反了劳动合同法" → the longest suffix that is a collected document's title or alias
     let law = '';
@@ -122,8 +123,10 @@ export function checkCitations<T extends SearchableStatuteItem>(text: string, it
         prefix = name.slice(0, i);
       }
     }
-    if (!law) law = name.replace(/^.*[了的在将按是对向由被为（(，、：:；;]/, '');
-    if (law.length < 2 || BACK_REFERENCE_RE.test(law)) continue;
+    if (!law) law = name.replace(/^.*[了的在将按是对向由被为]/, '');
+    // 某某法的司法解释 must keep its name rather than shrink to a bare back-reference
+    if (BACK_REFERENCE_RE.test(law)) law = name;
+    if (law.length < 2) continue;
     // 旧公司法 / 原合同法 cite a replaced edition, which the current text cannot verify
     const oldEdition = /[旧原老]$/.test(prefix);
     const rawStart = m[0].indexOf(law) - (oldEdition ? 1 : 0);
