@@ -60,6 +60,7 @@ import {
 } from '../lib/licenseEngine';
 import { resetLocalUserWorkspaceForAccountSwitch } from '../lib/cloudSync';
 import { toolboxStorage, type WorkspaceBackupPreview } from '../lib/storage';
+import { syncSpcIdbDraftsFromLocalStorage } from '../lib/spcDraftStorage';
 import type { AiProviderConfig, LawyerProfile } from '../types/toolbox';
 
 interface TelemetrySummary {
@@ -466,10 +467,11 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     }
   };
 
-  const confirmWorkspaceImport = (mode: 'merge' | 'overwrite') => {
+  const confirmWorkspaceImport = async (mode: 'merge' | 'overwrite') => {
     if (!pendingBackupImport) return;
     try {
       toolboxStorage.importFullWorkspaceJson(pendingBackupImport.raw, { mode });
+      await syncSpcIdbDraftsFromLocalStorage();
       setHasImportRollback(toolboxStorage.hasImportRollback());
       setPendingBackupImport(null);
       refreshAllFromDisk();
@@ -483,9 +485,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     }
   };
 
-  const handleRestoreImportRollback = () => {
+  const handleRestoreImportRollback = async () => {
     try {
       toolboxStorage.restoreImportRollback();
+      await syncSpcIdbDraftsFromLocalStorage();
       refreshAllFromDisk();
       showToast('已回滚至上次导入前的本机快照');
     } catch (err) {

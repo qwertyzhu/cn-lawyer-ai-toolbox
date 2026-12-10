@@ -281,6 +281,42 @@ export async function loadSpcWorkspaceIdb(): Promise<PersistedSpcIdbState | null
 }
 
 /**
+ * After a backup import or its undo rewrites the draft map in localStorage, copy it into the
+ * IndexedDB workspace too; otherwise the 要素式文书 tool hydrates the stale IndexedDB drafts over it.
+ */
+export async function syncSpcIdbDraftsFromLocalStorage(): Promise<void> {
+  const state = await loadSpcWorkspaceIdb();
+  if (!state) return;
+  let drafts: Record<string, OfficialSpcDraftState> = {};
+  let activeTemplateId = state.activeTemplateId;
+  try {
+    const raw = localStorage.getItem(MULTI_DRAFTS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { activeTemplateId?: string; drafts?: Record<string, OfficialSpcDraftState> };
+      drafts = parsed?.drafts && typeof parsed.drafts === 'object' ? parsed.drafts : {};
+      if (parsed?.activeTemplateId) activeTemplateId = parsed.activeTemplateId;
+    }
+  } catch {
+    drafts = {};
+  }
+  try {
+    const db = await openWorkspaceIdb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(
+        { ...state, draftsByTemplate: drafts, activeTemplateId, updatedAt: Date.now() },
+        IDB_KEY
+      );
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    // IndexedDB unavailable: the tool then hydrates from localStorage alone
+  }
+}
+
+/**
  * Synchronous localStorage flush used on pagehide / beforeunload / component unmount
  * so rapid edits within the 260ms debounce window are never lost.
  */
