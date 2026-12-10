@@ -191,3 +191,31 @@ export function lawStatusLabel(status: string | undefined, effectiveFrom?: strin
   if (status === 'amended') return '已被修改';
   return effectiveFrom ? `现行有效 · ${effectiveFrom} 施行` : '现行有效';
 }
+
+let corpusCache: LawsCorpusPayload | null = null;
+let corpusPromise: Promise<LawsCorpusPayload> | null = null;
+
+export function getCachedLawCorpus(): LawsCorpusPayload | null {
+  return corpusCache;
+}
+
+/** Fetches the offline corpus once per page load; a failed fetch can be retried. */
+export function loadLawCorpus(baseUrl: string): Promise<LawsCorpusPayload> {
+  if (corpusCache) return Promise.resolve(corpusCache);
+  if (!corpusPromise) {
+    corpusPromise = fetch(`${baseUrl}data/laws-offline.json`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json() as Promise<LawsCorpusPayload>;
+      })
+      .then((data) => {
+        corpusCache = data;
+        return data;
+      })
+      .catch((err) => {
+        corpusPromise = null;
+        throw err;
+      });
+  }
+  return corpusPromise;
+}
