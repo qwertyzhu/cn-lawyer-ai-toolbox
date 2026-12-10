@@ -19,7 +19,7 @@ const BARE_CITE_RE = new RegExp(
   'g'
 );
 const LEAD_WORDS_RE = /^(?:根据|依据|依照|按照|参照|适用|违反|结合|对照|符合|见|即|及|和|与|或|以及|并|且|、|，|的)+/;
-const BACK_REFERENCE_RE = /^(?:同法|该法|本法|上述法|前述法|该条例|本条例|本解释|该解释|本规定|该规定)$/;
+const BACK_REFERENCE_RE = /^(?:同法|该法|本法|上述法|前述法|该条例|本条例|本解释|该解释|本规定|该规定|(?:该|上述|前述|相关)?司法解释)$/;
 
 /**
  * Finds statute citations in AI output and checks each against the offline corpus, so a fabricated
@@ -122,8 +122,8 @@ export function checkCitations<T extends SearchableStatuteItem>(text: string, it
         prefix = name.slice(0, i);
       }
     }
-    if (!law) law = name.replace(/^.*[了的在将按是对向由被为]/, '');
-    if (law.length < 2) continue;
+    if (!law) law = name.replace(/^.*[了的在将按是对向由被为（(，、：:；;]/, '');
+    if (law.length < 2 || BACK_REFERENCE_RE.test(law)) continue;
     // 旧公司法 / 原合同法 cite a replaced edition, which the current text cannot verify
     const oldEdition = /[旧原老]$/.test(prefix);
     const rawStart = m[0].indexOf(law) - (oldEdition ? 1 : 0);

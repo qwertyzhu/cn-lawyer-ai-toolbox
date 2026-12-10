@@ -2273,5 +2273,8 @@ test('AI citation check: verifies, flags and rejects cited articles against the 
   assert.equal(yearOnly[0]?.state, 'flagged');
   assert.match(yearOnly[0].detail, /2012-12-28/);
   assert.equal(yearOnly[1]?.state, 'verified');
+  // a bare 司法解释第N条 names no document: it is neither checked nor reported as a missing article
+  assert.equal(checkCitations('待补填一审起诉日期（司法解释第31条）；根据司法解释第31条', items).length, 0);
+  assert.equal(checkCitations('（劳动合同法第47条）', items)[0]?.state, 'verified');
   assert.equal(checks.length, 5);
 });
