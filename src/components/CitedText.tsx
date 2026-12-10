@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { checkCitations, splitBookCitations } from '../lib/citationCheck';
 import { buildStatuteItemsFromCorpus, getCachedLawCorpus, loadLawCorpus } from '../lib/lawCorpus';
+import { bookTitle } from '../lib/statuteSearch';
 
 type Shown = { query: string; title: string; body: string };
 
@@ -19,7 +20,7 @@ export const CitedText: React.FC<{ text: string }> = ({ text }) => {
       const c = checkCitations(raw, buildStatuteItemsFromCorpus(corpus))[0];
       setShown(
         c?.hit
-          ? { query, title: `《${c.hit.fullLawTitle}》${c.hit.articleLabel}`, body: c.hit.text }
+          ? { query, title: `${bookTitle(c.hit.fullLawTitle)}${c.hit.articleLabel}`, body: c.hit.text }
           : { query, title: raw, body: c?.detail || '离线库未收录该条文，请以官方原文为准。' }
       );
     } catch {

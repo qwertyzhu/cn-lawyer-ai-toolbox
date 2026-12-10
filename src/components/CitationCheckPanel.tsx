@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { useToolbox } from '../context/ToolboxContext';
 import { checkCitations, type CitationState } from '../lib/citationCheck';
+import { bookTitle } from '../lib/statuteSearch';
 import {
   buildStatuteItemsFromCorpus,
   getCachedLawCorpus,
@@ -78,7 +79,7 @@ export const CitationCheckPanel: React.FC<{ content: string; inline?: boolean }>
               <div className="font-semibold text-[#11151C]">{c.detail}</div>
               {c.hit && (
                 <p className="mt-1 whitespace-pre-wrap">
-                  《{c.hit.fullLawTitle}》{c.hit.articleLabel}：{c.hit.text}
+                  {bookTitle(c.hit.fullLawTitle)}{c.hit.articleLabel}：{c.hit.text}
                 </p>
               )}
             </div>

@@ -18,7 +18,7 @@ import { useToolbox } from '../context/ToolboxContext';
 import { PRACTICE_CHECKLISTS } from '../data/checklists';
 import { LEGAL_DATA_MANIFEST, OFFLINE_LAW_ARTICLE_COUNT } from '../data/legalDataManifest';
 import { copyToClipboard } from '../lib/clipboard';
-import { searchStatuteEntriesDetailed } from '../lib/statuteSearch';
+import { bookTitle, searchStatuteEntriesDetailed } from '../lib/statuteSearch';
 import {
   buildStatuteItemsFromCorpus,
   FLK_HOME,
@@ -276,14 +276,14 @@ export const LawsAndChecklistsTab: React.FC = () => {
     const citeTitle =
       hit.lawTitle.startsWith(hit.fullLawTitle) && hit.lawTitle.length > hit.fullLawTitle.length ? hit.lawTitle : hit.fullLawTitle;
     const full = withVerificationMeta
-      ? `《${citeTitle}》${statusNote}${hit.articleLabel}${docNoPrefix}：\n${hit.text}\n${hit.status === 'amended' && hit.note ? `【注意】${hit.note}\n` : ''}—— 离线语料核验截至 ${asOf}，正式提交前请核对国家法律法规数据库 ${hit.sourceUrl || FLK_HOME} 现行有效文本`
-      : `《${hit.fullLawTitle}》${hit.articleLabel}：\n${hit.text}`;
+      ? `${bookTitle(citeTitle)}${statusNote}${hit.articleLabel}${docNoPrefix}：\n${hit.text}\n${hit.status === 'amended' && hit.note ? `【注意】${hit.note}\n` : ''}—— 离线语料核验截至 ${asOf}，正式提交前请核对国家法律法规数据库 ${hit.sourceUrl || FLK_HOME} 现行有效文本`
+      : `${bookTitle(hit.fullLawTitle)}${hit.articleLabel}：\n${hit.text}`;
     await copyToClipboard(full);
     setCopiedKey(withVerificationMeta ? `${hit.key}:meta` : hit.key);
     showToast(
       withVerificationMeta
-        ? `已复制《${hit.lawTitle}》${hit.articleLabel}规范引注（含文号与官方核验源）`
-        : `已复制《${hit.lawTitle}》${hit.articleLabel}原文`
+        ? `已复制${bookTitle(hit.lawTitle)}${hit.articleLabel}规范引注（含文号与官方核验源）`
+        : `已复制${bookTitle(hit.lawTitle)}${hit.articleLabel}原文`
     );
     setTimeout(() => setCopiedKey(null), 1800);
   };
@@ -621,8 +621,8 @@ export const LawsAndChecklistsTab: React.FC = () => {
                           onClick={() =>
                             sendToAi(
                               'legal-sandbox',
-                              `《${hit.lawTitle}》${hit.articleLabel}`,
-                              `请围绕以下经核实的法条原文，分析其在诉讼实务中的适用要件与抗辩要点：\n\n《${hit.fullLawTitle}》${hit.articleLabel}：\n${hit.text}`
+                              `${bookTitle(hit.lawTitle)}${hit.articleLabel}`,
+                              `请围绕以下经核实的法条原文，分析其在诉讼实务中的适用要件与抗辩要点：\n\n${bookTitle(hit.fullLawTitle)}${hit.articleLabel}：\n${hit.text}`
                             )
                           }
                           className="inline-flex items-center gap-1 rounded bg-[#0E223D] px-2.5 py-1 text-xs font-semibold text-[#F6F4EF]"
@@ -683,7 +683,7 @@ export const LawsAndChecklistsTab: React.FC = () => {
                                   {hit.interpRefs.map((ref, idx) => (
                                     <div key={idx} className="rounded bg-white p-2.5 border border-[#EAE5DA]">
                                       <span className="font-bold text-[#11151C]">
-                                        《{ref.docTitle}》{ref.label}：
+                                        {bookTitle(ref.docTitle)}{ref.label}：
                                       </span>
                                       <span className="text-slate-600">{ref.snippet}</span>
                                     </div>
