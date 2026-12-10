@@ -2285,7 +2285,6 @@ test('AI citation check: verifies, flags and rejects cited articles against the 
   assert.match(named.query, /海商法的司法解释第3条$/);
   assert.equal(checks.length, 5);
 });
-||||||| 2a4d3c5
 
 test('2020 amendment document numbers match the SPC decisions', () => {
   const docs = Object.fromEntries(loadLawCorpus().companionDocs.map((d) => [d.id, d]));
