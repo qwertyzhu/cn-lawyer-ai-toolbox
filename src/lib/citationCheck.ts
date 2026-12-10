@@ -51,7 +51,13 @@ export function checkCitations<T extends SearchableStatuteItem>(text: string, it
     const res = searchStatuteEntriesDetailed(items, query, 1);
     const hit = res.hits[0];
     // only an exact title/alias match counts: 《合同法》 must not be checked against 劳动合同法
-    if (hit && matchLawHintLevel(res.parsed.lawHint, hit) !== 'exact') {
+    // an edition marker (劳动合同法2012年12月) is checked by the search itself; the name must still be exact
+    const baseName = res.parsed.lawHint.replace(/(?:19|20)\d{2}(?:年\d{1,2}月)?$/, '');
+    if (
+      hit &&
+      matchLawHintLevel(res.parsed.lawHint, hit) !== 'exact' &&
+      (baseName === res.parsed.lawHint || matchLawHintLevel(baseName, hit) !== 'exact')
+    ) {
       out.push({
         raw,
         query,

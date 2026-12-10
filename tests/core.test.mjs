@@ -2265,5 +2265,9 @@ test('AI citation check: verifies, flags and rejects cited articles against the 
   assert.equal(more['公司法第20条']?.state, 'uncollected');
   assert.match(more['公司法第20条'].raw, /^旧公司法/);
   assert.equal(more['中华人民共和国民法典第509条']?.state, 'verified');
+  const dated = checkCitations('《劳动合同法（2012年12月修正）》第57条、《劳动合同法（2013年7月修正）》第57条', items);
+  assert.equal(dated[0]?.state, 'verified');
+  assert.equal(dated[0].hit.docId, 'law_labor_contract');
+  assert.equal(dated[1]?.state, 'uncollected');
   assert.equal(checks.length, 5);
 });
