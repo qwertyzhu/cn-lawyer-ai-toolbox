@@ -78,17 +78,18 @@ export const MeetingScratchpadTool: React.FC = () => {
   const activeIdRef = useRef(current?.id || '');
   activeIdRef.current = current?.id || '';
 
-  // Add elapsed monotonic time on each tick: background tabs throttle setInterval, so adding 1
-  // per callback under-counts; performance.now() ignores device clock changes.
+  // Add elapsed wall time on each tick: background tabs throttle setInterval, so adding 1 per
+  // callback under-counts. Date.now() keeps running while a locked phone sleeps; a backward
+  // clock correction is clamped to 0 instead of erasing recorded time.
   useEffect(() => {
     if (!running) return;
     const cid = activeIdRef.current;
     if (!cid) return;
-    let last = performance.now();
+    let last = Date.now();
     let carryMs = 0;
     const tick = () => {
-      const now = performance.now();
-      carryMs += now - last;
+      const now = Date.now();
+      carryMs += Math.max(0, now - last);
       last = now;
       const add = Math.floor(carryMs / 1000);
       if (add <= 0) return;
