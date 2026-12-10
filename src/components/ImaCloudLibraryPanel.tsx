@@ -41,6 +41,17 @@ export interface OfflineLawLite {
   status?: string;
 }
 
+/** Static hosts (e.g. the GitHub Pages demo) answer /api/* with an HTML page instead of JSON. */
+async function readImaJson(resp: Response) {
+  try {
+    return await resp.json();
+  } catch {
+    throw new Error(
+      '当前站点未连接 IMA 后端服务（静态演示版仅提供离线法规检索），请使用律所部署版，或点击上方按钮直达 IMA 官方端。'
+    );
+  }
+}
+
 interface PublicKbMeta {
   alias: 'law_cases' | 'national_laws';
   name: string;
@@ -264,7 +275,7 @@ export const ImaCloudLibraryPanel: React.FC<{
           headers: authHeaders(),
           body: JSON.stringify({ kb: 'law_cases', folderKey, cursor: appendCursor }),
         });
-        const data = await resp.json();
+        const data = await readImaJson(resp);
         if (!data.ok) throw new Error(data.error || '目录读取失败');
 
         setFileViewMode('browse');
@@ -308,7 +319,7 @@ export const ImaCloudLibraryPanel: React.FC<{
             smart: true,
           }),
         });
-        const data = await resp.json();
+        const data = await readImaJson(resp);
         if (!data.ok) throw new Error(data.error || '检索失败');
 
         setFileViewMode('search');

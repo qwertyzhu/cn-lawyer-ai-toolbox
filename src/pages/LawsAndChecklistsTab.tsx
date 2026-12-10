@@ -274,9 +274,11 @@ export const LawsAndChecklistsTab: React.FC = () => {
   const copyCitation = async (hit: UnifiedLawHit, withVerificationMeta = false) => {
     const asOf = corpus?.dataAsOf || LEGAL_DATA_MANIFEST.lawsOffline.asOf;
     const docNoPrefix = hit.breadcrumb ? `（${hit.breadcrumb}）` : '';
-    const statusNote = hit.status === 'pending' ? `【${lawStatusLabel(hit.status, hit.effectiveFrom)}】` : '';
+    const statusNote = hit.status && hit.status !== 'current' ? `【${lawStatusLabel(hit.status, hit.effectiveFrom)}】` : '';
+    const citeTitle =
+      hit.lawTitle.startsWith(hit.fullLawTitle) && hit.lawTitle.length > hit.fullLawTitle.length ? hit.lawTitle : hit.fullLawTitle;
     const full = withVerificationMeta
-      ? `《${hit.fullLawTitle}》${statusNote}${hit.articleLabel}${docNoPrefix}：\n${hit.text}\n—— 离线语料核验截至 ${asOf}，正式提交前请核对国家法律法规数据库 ${hit.sourceUrl || FLK_HOME} 现行有效文本`
+      ? `《${citeTitle}》${statusNote}${hit.articleLabel}${docNoPrefix}：\n${hit.text}\n${hit.status === 'amended' && hit.note ? `【注意】${hit.note}\n` : ''}—— 离线语料核验截至 ${asOf}，正式提交前请核对国家法律法规数据库 ${hit.sourceUrl || FLK_HOME} 现行有效文本`
       : `《${hit.fullLawTitle}》${hit.articleLabel}：\n${hit.text}`;
     await copyToClipboard(full);
     setCopiedKey(withVerificationMeta ? `${hit.key}:meta` : hit.key);
@@ -534,7 +536,7 @@ export const LawsAndChecklistsTab: React.FC = () => {
                           <span className="rounded bg-[#0E223D] px-2 py-0.5 text-[11px] font-semibold text-[#D1B27A]">
                             {hit.lawTitle}
                           </span>
-                          {hit.status === 'pending' && (
+                          {hit.status && hit.status !== 'current' && (
                             <span className="rounded border border-amber-400 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
                               {lawStatusLabel(hit.status, hit.effectiveFrom)}
                             </span>

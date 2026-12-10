@@ -89,7 +89,7 @@ function cnToInt(s) {
 }
 
 const NUM = '[零〇一二两三四五六七八九十百千]+';
-const ARTICLE_RE = new RegExp(`^第(${NUM})条(?:之(${NUM}))?\\s*`);
+const ARTICLE_RE = new RegExp(`^第\\s*(${NUM})\\s*条(?:之(${NUM}))?\\s*`);
 const HEADING_RE = new RegExp(`^第${NUM}[编分章节]\\s`);
 
 const ENUM_RE = new RegExp(`^(${NUM})、\\s*`);
@@ -212,6 +212,20 @@ function enrich(corpus) {
     doc.status = doc.status || 'current';
     doc.aliases = doc.aliases || [];
     doc.count = doc.items.length;
+  }
+  // An amendment collected next to an older consolidated text flags every article it rewrites.
+  for (const amend of corpus.companionDocs.filter((d) => d.amends)) {
+    const target = corpus.companionDocs.find((d) => d.id === amend.amends);
+    if (!target) throw new Error(`${amend.id} amends unknown doc ${amend.amends}`);
+    const prefix = target.shortTitle.replace(/^中华人民共和国/, '');
+    const re = new RegExp(`^(?:将|在)${prefix}第(${NUM})条`);
+    for (const it of amend.items) {
+      const m = it.text.match(re);
+      const art = m && target.items.find((x) => x.no === cnToInt(m[1]) && !x.sub);
+      if (!art) continue;
+      art.status = 'amended';
+      art.note = `本条已被《${amend.fullTitle || amend.shortTitle}》第${it.label.replace(/、$/, '')}条修改（${amend.effectiveFrom} 起施行），以下为修改前文本。修改内容：${it.text}`;
+    }
   }
   for (const a of corpus.civilArticles) {
     if (Array.isArray(a.interpRefs)) {

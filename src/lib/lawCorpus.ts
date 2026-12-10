@@ -43,6 +43,8 @@ export interface CompanionDocItem {
     section: string;
     text: string;
     linkedCivil?: number[];
+    status?: LawDocStatus;
+    note?: string;
   }[];
 }
 
@@ -90,7 +92,37 @@ export function buildCivilInterpRefs(corpus: LawsCorpusPayload): Map<number, Int
   return out;
 }
 
-export function buildStatuteItemsFromCorpus(corpus: LawsCorpusPayload): UnifiedLawHit[] {
+function localToday(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Status as of `today`: a pending edition whose effective date has arrived becomes current, and the
+ * edition it replaces (same official title) becomes amended — the offline pack stays right after rollover.
+ */
+export function resolveDocStatuses(corpus: LawsCorpusPayload, today = localToday()): Map<string, LawDocStatus> {
+  const out = new Map<string, LawDocStatus>();
+  const inForceAt = (d: CompanionDocItem) =>
+    d.status === 'pending' && d.effectiveFrom && d.effectiveFrom <= today ? 'current' : d.status || 'current';
+  for (const d of corpus.companionDocs) out.set(d.id, inForceAt(d));
+  for (const d of corpus.companionDocs) {
+    if (out.get(d.id) !== 'current') continue;
+    const newer = corpus.companionDocs.some(
+      (o) =>
+        o.id !== d.id &&
+        (o.fullTitle || o.shortTitle) === (d.fullTitle || d.shortTitle) &&
+        o.status === 'pending' &&
+        out.get(o.id) === 'current' &&
+        (o.effectiveFrom || '') > (d.effectiveFrom || '')
+    );
+    if (newer) out.set(d.id, 'amended');
+  }
+  return out;
+}
+
+export function buildStatuteItemsFromCorpus(corpus: LawsCorpusPayload, today = localToday()): UnifiedLawHit[] {
+  const statuses = resolveDocStatuses(corpus, today);
   const list: UnifiedLawHit[] = [];
   const linked = buildCivilInterpRefs(corpus);
 
@@ -117,14 +149,27 @@ export function buildStatuteItemsFromCorpus(corpus: LawsCorpusPayload): UnifiedL
   }
 
   for (const doc of corpus.companionDocs) {
+    const status = statuses.get(doc.id) || 'current';
+    const rolledOver = status !== (doc.status || 'current');
+    // after rollover the plain name (商标法) follows the edition in force; the old one keeps its year alias
+    const aliases = rolledOver
+      ? status === 'amended'
+        ? (doc.aliases || []).filter((a) => /\d{4}/.test(a))
+        : [
+            ...(doc.aliases || []),
+            ...corpus.companionDocs
+              .filter((o) => o.id !== doc.id && statuses.get(o.id) === 'amended' && o.fullTitle === doc.fullTitle)
+              .flatMap((o) => (o.aliases || []).filter((a) => !/\d{4}/.test(a))),
+          ]
+      : doc.aliases;
     for (const it of doc.items) {
       list.push({
         key: it.sub ? `${doc.id}:${it.no}-${it.sub}` : `${doc.id}:${it.no}`,
         docId: doc.id,
         lawTitle: doc.shortTitle,
         fullLawTitle: doc.fullTitle || doc.shortTitle,
-        aliases: doc.aliases,
-        status: doc.status || 'current',
+        aliases,
+        status: it.status || status,
         effectiveFrom: doc.effectiveFrom,
         articleNo: it.no,
         articleSub: it.sub,
@@ -132,7 +177,7 @@ export function buildStatuteItemsFromCorpus(corpus: LawsCorpusPayload): UnifiedL
         breadcrumb: [doc.docNo, it.section].filter(Boolean).join(' · '),
         text: it.text,
         sourceUrl: doc.sourceUrl || FLK_HOME,
-        note: doc.note,
+        note: it.note || doc.note,
       });
     }
   }

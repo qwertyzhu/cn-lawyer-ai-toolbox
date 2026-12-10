@@ -11,6 +11,7 @@
 
 export interface SearchableStatuteItem {
   key: string;
+  docId?: string;
   lawTitle: string;
   fullLawTitle: string;
   articleNo: number;
@@ -112,6 +113,8 @@ const LAW_SYNONYMS: Array<[RegExp, string[]]> = [
 
 const CN_SERIES = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
 const INTERP_WORD_RE = /解释|规定|批复|纪要/;
+/** Words naming a different kind of document than the bare statute (著作权法 ≠ 著作权法实施条例). */
+const DOC_KIND_RE = /实施条例|实施细则|实施办法|条例|细则|办法|规定|规则|解释|决定|意见|批复|修正案/;
 const SERIES_TOKEN = '[一二三四五六七八九十]|10|[1-9]';
 
 function toCnSeries(tok: string): string {
@@ -183,7 +186,9 @@ export function matchLawHintLevel(hint: string, item: SearchableStatuteItem): 'e
   if (wantedSeries && !prof.names.some((n) => seriesOf(n) === wantedSeries)) return null;
 
   if (nh.length >= 2 && prof.names.some((n) => n.includes(nh))) return 'fuzzy';
-  if (prof.names.some((n) => n.length >= 4 && nh.includes(n))) return 'fuzzy';
+  if (prof.names.some((n) => n.length >= 4 && nh.includes(n) && !DOC_KIND_RE.test(nh.replace(n, '')))) {
+    return 'fuzzy';
+  }
   if (prof.hay.includes(clean)) return 'fuzzy';
   for (const [re, requiredParts] of LAW_SYNONYMS) {
     if (re.test(nh)) {
@@ -245,6 +250,8 @@ export function parseStatuteQuery(rawInput: string): ParsedStatuteQuery {
   const cleaned = String(rawInput || '')
     // keep series numbers glued to their title: 解释（一） → 解释一 (re-canonicalised by normalizeLawName)
     .replace(new RegExp(`[(（](${SERIES_TOKEN})[)）]`, 'g'), '$1')
+    // edition markers stay glued too: 商标法（2026修订·2027年1月1日施行） → 商标法2026
+    .replace(/[(（]\s*((?:19|20)\d{2})\s*年?\s*(?:修订|修正|版)[^()（）]*[)）]/g, '$1')
     .replace(/[《》<>「」『』【】()（）]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -374,6 +381,10 @@ export interface DetailedStatuteSearchResult<T extends SearchableStatuteItem> {
 }
 
 const isPending = (x: SearchableStatuteItem) => x.status === 'pending';
+/** A whole document replaced by a newer edition now in force (not an article flagged by an amendment). */
+const isSupersededIn = (pool: SearchableStatuteItem[]) => (x: SearchableStatuteItem) =>
+  x.status === 'amended' &&
+  pool.some((y) => y.docId !== x.docId && y.fullLawTitle === x.fullLawTitle && y.status === 'current');
 
 function articleLabelOf(parsed: ParsedStatuteQuery): string {
   return `第${parsed.exactNo}条${parsed.exactSub ? `之${CN_SERIES[parsed.exactSub] || parsed.exactSub}` : ''}`;
@@ -416,6 +427,8 @@ function scopeByLawHint<T extends SearchableStatuteItem>(
     heldBackPending = scoped.find(isPending) || null;
     scoped = scoped.filter((x) => !isPending(x));
   }
+  const superseded = isSupersededIn(scoped);
+  if (scoped.some((x) => !superseded(x))) scoped = scoped.filter((x) => !superseded(x));
   return { scoped, heldBackPending };
 }
 

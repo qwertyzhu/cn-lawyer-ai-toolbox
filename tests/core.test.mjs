@@ -2102,7 +2102,7 @@ test('Offline law corpus: integrity, provenance and version status', () => {
 });
 
 test('Statute search: lawyer shorthand, current-version default and keyword synonyms', () => {
-  const items = buildStatuteItemsFromCorpus(loadLawCorpus());
+  const items = buildStatuteItemsFromCorpus(loadLawCorpus(), '2026-12-10');
   const first = (q) => searchStatuteEntriesDetailed(items, q, 10);
 
   assert.equal(normalizeLawName('建工解释(1)'), '建工解释（一）');
@@ -2171,4 +2171,44 @@ test('Statute search: lawyer shorthand, current-version default and keyword syno
   assert.ok(civil585.interpRefs.length > 0, '民法典第585条 must list linked interpretations');
   const withRefs = items.filter((x) => x.docId === 'civil' && x.interpRefs.length > 0).length;
   assert.ok(withRefs > 280, `only ${withRefs} Civil Code articles have linked interpretations`);
+});
+
+test('Statute search: review regressions (regulations, split articles, amendments, edition rollover)', () => {
+  const corpus = loadLawCorpus();
+  const items = buildStatuteItemsFromCorpus(corpus, '2026-12-10');
+  const first = (q, list = items) => searchStatuteEntriesDetailed(list, q, 10);
+
+  // A missing implementing regulation is never answered with the parent statute
+  assert.equal(first('著作权法实施条例第13条').hits.length, 0);
+  assert.equal(first('劳动合同法实施条例第27条').hits[0]?.key, 'reg_labor_contract_impl:27');
+
+  // "第二百七十一 条" headings in the official DOCX are separate articles
+  const a271 = first('刑诉解释第271条').hits[0];
+  assert.equal(a271?.key, 'interp_criminal_procedure_2021:271');
+  assert.match(a271.text, /^法庭对证据有疑问/);
+  assert.doesNotMatch(first('刑诉解释第270条').hits[0].text, /法庭对证据有疑问/);
+  assert.equal(first('刑诉解释第372条').hits[0]?.key, 'interp_criminal_procedure_2021:372');
+
+  // Articles rewritten by Criminal Law Amendment XII are flagged with the new text
+  const bribery = first('刑法第390条').hits[0];
+  assert.equal(bribery.status, 'amended');
+  assert.match(bribery.note, /刑法修正案（十二）/);
+  assert.match(bribery.note, /三年以下有期徒刑/);
+  assert.notEqual(first('刑法第264条').hits[0].status, 'amended');
+
+  // The displayed 2026 edition title (as pasted from a citation) keeps its edition
+  const pasted = '中华人民共和国商标法（2026修订·2027年1月1日施行）第57条';
+  assert.equal(first(pasted).hits[0]?.key, 'law_trademark_2026:57');
+  assert.equal(first(classifyGlobalStatuteQuery(pasted).statuteQuery).hits[0]?.key, 'law_trademark_2026:57');
+
+  // From 2027-01-01 the 2026 revision is current and the 2019 text is superseded
+  const after = buildStatuteItemsFromCorpus(corpus, '2027-01-01');
+  const tm = first('商标法第57条', after);
+  assert.equal(tm.hits[0]?.key, 'law_trademark_2026:57');
+  assert.equal(tm.hits[0].status, 'current');
+  assert.ok(tm.hits.every((h) => h.docId !== 'law_trademark_2019'));
+  assert.equal(tm.versionNotice, '');
+  const old = first('商标法2019第57条', after).hits[0];
+  assert.equal(old?.key, 'law_trademark_2019:57');
+  assert.equal(old.status, 'amended');
 });
