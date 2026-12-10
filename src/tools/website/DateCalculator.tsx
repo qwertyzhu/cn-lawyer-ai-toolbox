@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { CitedText } from '../../components/CitedText';
 import { Link, trackEvent } from '../../components/ToolboxBridgeLink';
 import {
   AlertCircle,
@@ -127,7 +128,7 @@ const LEGAL_PRESETS: LegalPreset[] = [
     label: '简易程序举证期限（上限15日 · 按15日测算）',
     shortLabel: '简易举证 ≤15日',
     category: '民事诉讼',
-    rule: '《最高法关于民事诉讼证据的若干规定》第51条第2款：适用简易程序审理的案件，人民法院指定的举证期限不得超过十五日（小额诉讼一般不超过七日；具体以法院《举证通知书》载明日期为准）。',
+    rule: '《最高人民法院关于民事诉讼证据的若干规定》第51条第2款：适用简易程序审理的案件，人民法院指定的举证期限不得超过十五日（小额诉讼一般不超过七日；具体以法院《举证通知书》载明日期为准）。',
     inputLabel: '收到举证通知书日期',
     rolloverMode: 'civil_statutory',
     days: 15,
@@ -138,7 +139,7 @@ const LEGAL_PRESETS: LegalPreset[] = [
     label: '普通程序最低举证期限（下限15日 · 按15日测算）',
     shortLabel: '普通举证 ≥15日',
     category: '民事诉讼',
-    rule: '《最高法关于民事诉讼证据的若干规定》第51条第1款：人民法院指定第一审普通程序案件的举证期限不得少于十五日（具体以《举证通知书》指定天数或下方录入的文书载明日期为准）。',
+    rule: '《最高人民法院关于民事诉讼证据的若干规定》第51条第1款：人民法院指定第一审普通程序案件的举证期限不得少于十五日（具体以《举证通知书》指定天数或下方录入的文书载明日期为准）。',
     inputLabel: '收到举证通知书日期',
     rolloverMode: 'civil_statutory',
     days: 15,
@@ -526,7 +527,7 @@ export const DateCalculator: React.FC = () => {
                 {/* Statutory Rule Basis */}
                 <div className="mt-4 border border-[#EFECE5] bg-white p-4 text-xs leading-6 text-slate-600">
                   <strong className="text-[#11151C]">法律依据：</strong>
-                  {preset.rule}
+                  <CitedText text={preset.rule} />
                   {preset.articleHref && (
                     <Link
                       to={preset.articleHref}
