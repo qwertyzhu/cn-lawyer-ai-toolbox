@@ -78,19 +78,29 @@ export const MeetingScratchpadTool: React.FC = () => {
   const activeIdRef = useRef(current?.id || '');
   activeIdRef.current = current?.id || '';
 
-  // Count from the wall clock: background tabs throttle setInterval, so adding 1 per tick under-counts.
+  // Add elapsed monotonic time on each tick: background tabs throttle setInterval, so adding 1
+  // per callback under-counts; performance.now() ignores device clock changes.
   useEffect(() => {
     if (!running) return;
     const cid = activeIdRef.current;
     if (!cid) return;
-    const startedAt = Date.now();
-    const baseSec = scratchpadsRef.current.find((n) => n.id === cid)?.durationSec || 0;
+    let last = performance.now();
+    let carryMs = 0;
     const tick = () => {
-      const next = baseSec + Math.floor((Date.now() - startedAt) / 1000);
-      const note = scratchpadsRef.current.find((n) => n.id === cid);
-      if (!note || note.durationSec === next) return;
+      const now = performance.now();
+      carryMs += now - last;
+      last = now;
+      const add = Math.floor(carryMs / 1000);
+      if (add <= 0) return;
+      carryMs -= add * 1000;
+      if (!scratchpadsRef.current.some((n) => n.id === cid)) {
+        setRunning(false);
+        return;
+      }
       setScratchpads(
-        scratchpadsRef.current.map((n) => (n.id === cid ? { ...n, durationSec: next } : n))
+        scratchpadsRef.current.map((n) =>
+          n.id === cid ? { ...n, durationSec: (n.durationSec || 0) + add } : n
+        )
       );
     };
     const timer = window.setInterval(tick, 1000);
