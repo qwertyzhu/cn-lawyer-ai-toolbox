@@ -573,7 +573,10 @@ export function searchStatuteEntriesDetailed<T extends SearchableStatuteItem>(
   for (const item of pool) {
     if (parsed.exactNo !== null && item.articleNo !== parsed.exactNo) continue;
 
-    const hay = `${item.lawTitle} ${item.fullLawTitle} ${item.articleLabel} 第${item.articleNo}条 ${item.summary || ''} ${item.text}`;
+    const hay = `${item.lawTitle} ${item.fullLawTitle} ${item.articleLabel} 第${item.articleNo}条 ${item.summary || ''} ${item.text}`.replace(
+      /[〈〉]/g,
+      ''
+    );
     const allMatch = variants.every(
       (alts, i) => alts.some((kw) => hay.includes(kw)) || matchLawHintAgainstItem(parsed.keywords[i], item)
     );
