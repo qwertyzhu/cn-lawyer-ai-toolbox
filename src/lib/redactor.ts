@@ -191,20 +191,35 @@ const DEFAULT_OPTS: Required<Omit<RedactOptions, 'existingMappings'>> = {
   customTerms: [],
 };
 
-const PLACEHOLDER_TOKEN_RE =
-  /[\[【](?:当事人|公司主体|身份证号|统一信用代码|联系电话|银行账号|关联案号|电子邮箱|详细地址|涉密主体)[^\]】\r\n]{1,16}[\]】]/g;
-
-/** Replaces `original` everywhere except inside placeholders already in the text (e.g. a custom term "公司" must not touch "[公司主体A]"). */
-function replaceOutsidePlaceholders(text: string, original: string, placeholder: string): { text: string; count: number } {
+/**
+ * Replaces `original` everywhere except inside placeholders this redaction already issued
+ * (e.g. a custom term "公司" must not touch "[公司主体A]"). Only issued placeholders are
+ * protected: bracketed text the user typed, like "[联系电话 138…]", is still redacted.
+ */
+function replaceOutsidePlaceholders(
+  text: string,
+  original: string,
+  placeholder: string,
+  issued: string[]
+): { text: string; count: number } {
   let count = 0;
-  let out = '';
-  let last = 0;
   const swap = (segment: string) => {
     const parts = segment.split(original);
     count += parts.length - 1;
     return parts.join(placeholder);
   };
-  for (const m of text.matchAll(PLACEHOLDER_TOKEN_RE)) {
+  const guarded = issued.filter((p) => p.includes(original));
+  if (guarded.length === 0) return { text: swap(text), count };
+  const tokenRe = new RegExp(
+    guarded
+      .sort((x, y) => y.length - x.length)
+      .map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('|'),
+    'g'
+  );
+  let out = '';
+  let last = 0;
+  for (const m of text.matchAll(tokenRe)) {
     out += swap(text.slice(last, m.index)) + m[0];
     last = (m.index ?? 0) + m[0].length;
   }
@@ -357,7 +372,10 @@ export function redactLegalText(input: string, options?: RedactOptions): Redacti
     const narrativeObjRe =
       /(?:向|由|与|给)([\u4e00-\u9fa5]{2,3})(?=(?:借款|出借|转账|汇款|支付\d|出具《?借条|名下账户))/g;
 
-    const tryRegisterName = (name: string | undefined) => {
+    const tryRegisterName = (raw: string | undefined) => {
+      // "代理人张示例称：" — keep the reporting verb out of the name.
+      const stripped = raw?.replace(/(?:诉称|辩称|称)$/, '');
+      const name = stripped && stripped.length >= 2 ? stripped : raw;
       if (
         name &&
         !ROLE_STOPWORDS.has(name) &&
@@ -374,6 +392,8 @@ export function redactLegalText(input: string, options?: RedactOptions): Redacti
       tryRegisterName(m[1]);
     }
     for (const m of input.matchAll(roleNameAdjacentRe)) {
+      // "原告于同日向…" is a time phrase, not a person surnamed 于.
+      if (/^[于在向与和对就将因]/.test(m[1]) && /[同当次此日月年前后]/.test(m[1].slice(1))) continue;
       tryRegisterName(m[1]);
     }
     for (const m of input.matchAll(narrativeSubjRe)) {
@@ -444,7 +464,12 @@ export function redactLegalText(input: string, options?: RedactOptions): Redacti
       } while (usedPlaceholders.has(placeholder));
       usedPlaceholders.add(placeholder);
     }
-    const replaced = replaceOutsidePlaceholders(working, original, placeholder);
+    const replaced = replaceOutsidePlaceholders(
+      working,
+      original,
+      placeholder,
+      mappings.map((m) => m.placeholder)
+    );
     const occurrences = replaced.count;
     if (occurrences > 0) {
       working = replaced.text;
