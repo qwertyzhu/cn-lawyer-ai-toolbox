@@ -397,6 +397,8 @@ const ToolboxShell: React.FC<{
             >
               Apache-2.0 开源项目
             </a>
+            <span className="text-slate-300">|</span>
+            <span>v{__APP_VERSION__}</span>
             {SITE_CONFIG.icpNumber && (
               <>
                 <span className="text-slate-300">|</span>
