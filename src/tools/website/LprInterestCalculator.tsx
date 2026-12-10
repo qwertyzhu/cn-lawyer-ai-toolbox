@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { checkLprDateCoverage, LEGAL_DATA_MANIFEST, LPR_START_DATE } from '../../data/legalDataManifest';
 import { copyToClipboard } from '../../lib/clipboard';
-import { getTodayChinaYmd } from '../../lib/legalCalendar';
+import { getTodayChinaYmd, isValidIsoYmd } from '../../lib/legalCalendar';
 import {
   computeLprAndDelayInterest,
   LATEST_LPR,
@@ -652,6 +652,13 @@ export const LprInterestCalculator: React.FC = () => {
                   <p className="mt-2 font-num text-3xl font-bold sm:text-4xl">
                     {calc.requiresPreReformRate ? '待确认改革前利率' : fmtMoney(calc.totalInterest)}
                   </p>
+                  {!calc.validDates && startDate && endDate ? (
+                    <p className="mt-2 text-xs font-semibold text-red-300">
+                      {isValidIsoYmd(startDate) && isValidIsoYmd(endDate)
+                        ? '截止日早于起算日，请核对计息期间。'
+                        : '日期无效，请填写 1900–2100 年间的有效日期。'}
+                    </p>
+                  ) : null}
                   <p className="mt-2 text-xs text-slate-300">
                     本息暂计总额：<strong className="font-num text-[#D1B27A]">{fmtMoney(calc.grandTotal)}</strong>
                     {calc.delayDays > 0 && mode !== 'delay_only'

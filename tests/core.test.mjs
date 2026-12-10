@@ -130,7 +130,7 @@ import { buildStatuteItemsFromCorpus } from '../src/lib/lawCorpus.ts';
 import { checkCitations, splitBookCitations } from '../src/lib/citationCheck.ts';
 import { describeAiReadiness } from '../src/lib/pwaUpdate.ts';
 import { toolboxStorage } from '../src/lib/storage.ts';
-import { splitPdfIntoVerifiedVolumes } from '../src/lib/pdfVolumeSplitter.ts';
+import { parsePageRanges, splitPdfIntoVerifiedVolumes } from '../src/lib/pdfVolumeSplitter.ts';
 
 async function createEphemeralP256KeyPair() {
   const kp = await crypto.subtle.generateKey(
@@ -172,6 +172,16 @@ test('Civil Code Art. 561 offsets Expense -> Interest -> Principal in strict sta
   assert.equal(res.finalPrincipal, 89100);
 
   // Regression: empty/cleared dates must NOT yield NaN
+  const offsetBase = { initialPrincipal: 100000, initialExpense: 1000, startDate: '2025-01-01', annualRatePercent: 10, yearBasis: 365, settleDate: '2025-12-31' };
+  const overpay = calculateArt561Offset({ ...offsetBase, repayments: [{ id: 'a', date: '2025-06-01', amount: 500000 }] });
+  assert.equal(overpay.totalGrandRemaining, 0);
+  assert.equal(overpay.overpaid, 394863.01);
+  const late = calculateArt561Offset({ ...offsetBase, repayments: [{ id: 'a', date: '2026-06-01', amount: 5000 }] });
+  assert.equal(late.excludedAfterSettle, 1);
+  assert.equal(late.rows.length, 0);
+  assert.equal(late.totalPaid, 0);
+  assert.equal(calculateArt561Offset({ ...offsetBase, annualRatePercent: -10, repayments: [] }).finalUnpaidInterest, 0);
+
   const emptyDateRes = calculateArt561Offset({
     initialPrincipal: 100000,
     startDate: '',
@@ -1869,6 +1879,13 @@ test('v1.9.1 Adversarial Legal & Isolation Regression Suite (Appraisal 5d, Accou
   assert.equal(crossMonthTenure.nMonths, 0.5, '2025-01-31 to 2025-02-01 must be 0.5N, never 0N');
   assert.equal(calculateLaborSeveranceTenure('2025-01-15', '2025-07-15').nMonths, 1.0);
   assert.equal(calculateLaborSeveranceTenure('2025-06-01', '2025-05-01').hasDateConflict, true);
+  // a typo such as 1900 for 2019 must not produce an 81-month severance silently
+  const century = calculateLaborSeveranceTenure('1900-01-01', '2026-01-01');
+  assert.equal(century.valid, false);
+  assert.match(century.warningText, /超过 60 年/);
+  assert.equal(calculateLaborSeveranceTenure('1966-01-01', '2026-01-01').valid, true);
+  assert.equal(calculateLaborSeveranceTenure('1966-01-01', '2026-01-01').nMonths, 60);
+  assert.equal(calculateLaborSeveranceTenure('1966-01-01', '2026-01-02').valid, false);
 
   // 6. P1: LPR pre-2019 guard, Art.31 transitional lending cap (2020-01-01 + 2023-09-01 filing), and independent delay base
   const pre2019Blocked = computeLprAndDelayInterest({
@@ -2616,4 +2633,21 @@ test('ICS export: long Chinese lines are folded at 75 octets, and a deadline kee
   assert.ok(unfolded.includes('SUMMARY:【办案期限】杭州星河光影文化传媒有限公司诉宁波极光科技有限公司买卖合同纠纷 · 银行存款账户冻结'));
   assert.ok(unfolded.includes('UID:cnlawyer-dl-1796876604000-due@cn-lawyer-toolbox.local'));
   assert.equal(buildIcsContent([ev]).match(/UID:.*/)[0], ics.match(/UID:.*/)[0]);
+});
+
+
+test('Input checks: PDF page ranges flag bad parts, and reversed interest periods are invalid', () => {
+  assert.deepEqual(parsePageRanges('1-3, 5，2', 10), { indices: [0, 1, 2, 4], invalid: [] });
+  assert.deepEqual(parsePageRanges('1-3, 12, 5-4, 0, abc', 10), { indices: [0, 1, 2], invalid: ['12', '5-4', '0', 'abc'] });
+  assert.deepEqual(parsePageRanges('2—4', 10).indices, [1, 2, 3]);
+  assert.deepEqual(parsePageRanges('8-12', 10).invalid, ['8-12']);
+
+  const lpr = {
+    mode: 'lpr', principalYuan: 100000, term: '1y', multiplier: 1, bps: 0, customRate: 0, dayBasis: 365,
+    isPrivateLending: false, contractDate: '', includeDelay: false, delayStartDate: '',
+  };
+  const reversed = computeLprAndDelayInterest({ ...lpr, startDate: '2025-01-01', endDate: '2024-01-01' });
+  assert.equal(reversed.validDates, false);
+  assert.equal(reversed.totalInterest, 0);
+  assert.equal(computeLprAndDelayInterest({ ...lpr, startDate: '2024-01-01', endDate: '2024-01-01' }).validDates, true);
 });
