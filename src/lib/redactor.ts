@@ -191,6 +191,27 @@ const DEFAULT_OPTS: Required<Omit<RedactOptions, 'existingMappings'>> = {
   customTerms: [],
 };
 
+const PLACEHOLDER_TOKEN_RE =
+  /[\[【](?:当事人|公司主体|身份证号|统一信用代码|联系电话|银行账号|关联案号|电子邮箱|详细地址|涉密主体)[^\]】\r\n]{1,16}[\]】]/g;
+
+/** Replaces `original` everywhere except inside placeholders already in the text (e.g. a custom term "公司" must not touch "[公司主体A]"). */
+function replaceOutsidePlaceholders(text: string, original: string, placeholder: string): { text: string; count: number } {
+  let count = 0;
+  let out = '';
+  let last = 0;
+  const swap = (segment: string) => {
+    const parts = segment.split(original);
+    count += parts.length - 1;
+    return parts.join(placeholder);
+  };
+  for (const m of text.matchAll(PLACEHOLDER_TOKEN_RE)) {
+    out += swap(text.slice(last, m.index)) + m[0];
+    last = (m.index ?? 0) + m[0].length;
+  }
+  out += swap(text.slice(last));
+  return { text: out, count };
+}
+
 export function redactLegalText(input: string, options?: RedactOptions): RedactionResult {
   const existing = options?.existingMappings || [];
   if (!input || !input.trim()) {
@@ -247,6 +268,10 @@ export function redactLegalText(input: string, options?: RedactOptions): Redacti
     for (const m of input.matchAll(idRe)) {
       register(m[0], 'id_card', 92);
     }
+    const legacyIdRe = /(?<!\d)[1-9]\d{7}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}(?!\d)/g;
+    for (const m of input.matchAll(legacyIdRe)) {
+      register(m[0], 'id_card', 92);
+    }
     const creditRe = /(?<![0-9A-Z])(?:91|92|93|51|52|53|11|12)[0-9A-HJ-NPQRTUWXY]{16}(?![0-9A-Z])/g;
     for (const m of input.matchAll(creditRe)) {
       register(m[0], 'credit_code', 91);
@@ -266,6 +291,10 @@ export function redactLegalText(input: string, options?: RedactOptions): Redacti
   if (opts.redactPhones) {
     const phoneRe = /(?<!\d)(?:\+?86[-\s]?)?1[3-9]\d[\s-]?\d{4}[\s-]?\d{4}(?!\d)/g;
     for (const m of input.matchAll(phoneRe)) {
+      register(m[0], 'phone', 80);
+    }
+    const landlineRe = /(?<![\d-])(?:0\d{2,3}-|[（(]0\d{2,3}[）)]\s?)[2-9]\d{6,7}(?:-\d{1,6})?(?![\d-])/g;
+    for (const m of input.matchAll(landlineRe)) {
       register(m[0], 'phone', 80);
     }
     const emailRe = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,10}/g;
@@ -306,13 +335,21 @@ export function redactLegalText(input: string, options?: RedactOptions): Redacti
 
   if (opts.redactNames) {
     const roleList =
-      '原告|被告|上诉人|被上诉人|申请人|被申请人|被执行人|申请执行人|第三人|法定代表人|委托人|受托人|出租方|承租方|发包人|承包人|甲方|乙方|丙方|借款人|出借人|保证人|担保人|犯罪嫌疑人|被告人|被害人|证人|员工|劳动者|联系人|收款人|户名|股东|异议人|债权人|债务人';
+      '原告|被告|上诉人|被上诉人|申请人|被申请人|被执行人|申请执行人|第三人|法定代表人|委托人|受托人|出租方|承租方|发包人|承包人|甲方|乙方|丙方|借款人|出借人|保证人|担保人|犯罪嫌疑人|被告人|被害人|证人|员工|劳动者|联系人|收款人|户名|股东|异议人|债权人|债务人|委托诉讼代理人|诉讼代理人|委托代理人|法定代理人|实际控制人|负责人'
+        .split('|')
+        .sort((a, b) => b.length - a.length)
+        .join('|');
     const roleNamePunctRe = new RegExp(
       `(?:${roleList})(?:（[^）]{1,10}）)?[：:\\s、，]*([\\u4e00-\\u9fa5]{2,4})(?=[，,。；;：:（(\\s、]|$)`,
       'g'
     );
     const roleNameClauseRe = new RegExp(
       `(?:${roleList})(?:（[^）]{1,10}）)?[：:\\s]+([\\u4e00-\\u9fa5]{2,4}?)(?=于|在|向|将|把|对|与|和|系|为|因|经|未|已|涉嫌|报案|提供|联系|借款|拖欠|承诺|持有|任职|签署|起诉|诉|被|称)`,
+      'g'
+    );
+    // "原告张三与被告李四签订…": role and name written together, no punctuation between them.
+    const roleNameAdjacentRe = new RegExp(
+      `(?:${roleList})([\\u4e00-\\u9fa5]{2,3}?)(?=与|和|于|向|在|对|就|系|因|将|签订|签署|借款|出具|拖欠|承诺|主张|辩称|共同|作为|称|诉)`,
       'g'
     );
     const narrativeSubjRe =
@@ -334,6 +371,9 @@ export function redactLegalText(input: string, options?: RedactOptions): Redacti
       tryRegisterName(m[1]);
     }
     for (const m of input.matchAll(roleNameClauseRe)) {
+      tryRegisterName(m[1]);
+    }
+    for (const m of input.matchAll(roleNameAdjacentRe)) {
       tryRegisterName(m[1]);
     }
     for (const m of input.matchAll(narrativeSubjRe)) {
@@ -404,10 +444,10 @@ export function redactLegalText(input: string, options?: RedactOptions): Redacti
       } while (usedPlaceholders.has(placeholder));
       usedPlaceholders.add(placeholder);
     }
-    const parts = working.split(original);
-    const occurrences = parts.length - 1;
+    const replaced = replaceOutsidePlaceholders(working, original, placeholder);
+    const occurrences = replaced.count;
     if (occurrences > 0) {
-      working = parts.join(placeholder);
+      working = replaced.text;
       totalReplaced += occurrences;
       const existingIdx = mappingIndexByOriginal.get(original);
       if (existingIdx !== undefined) {

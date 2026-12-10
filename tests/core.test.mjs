@@ -2599,3 +2599,20 @@ test('Manual flk import: a saved Word file is matched to its list entry and diff
   assert.ok(before.equals(fs.readFileSync(path.join(repo, 'public/data/laws-offline.json'))));
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('Redactor: names written right after a role, landlines, 15-digit IDs, and custom terms that overlap placeholders', () => {
+  const text =
+    '原告张三与被告李四签订合同，被告王五于2023年5月1日向原告借款。委托诉讼代理人赵六，联系电话：010-87654321，（0571）88886666。旧身份证号110101900307123。';
+  const r = redactLegalText(text);
+  for (const leak of ['张三', '李四', '王五', '赵六', '010-87654321', '88886666', '110101900307123']) {
+    assert.ok(!r.redactedText.includes(leak), `leaked ${leak}: ${r.redactedText}`);
+  }
+  assert.equal(restoreRedactedText(r.redactedText, r.mappings), text);
+
+  const plain = redactLegalText('原告诉称，被告未按约定还款。原告与被告于2023年签订借款合同，被告向原告借款。被告辩称其已还款。');
+  assert.equal(plain.mappings.length, 0, JSON.stringify(plain.mappings));
+
+  const custom = redactLegalText('原告张三，公司为某某有限公司', { customTerms: ['公司'] });
+  assert.ok(custom.redactedText.includes('[公司主体A]'), custom.redactedText);
+  assert.equal(restoreRedactedText(custom.redactedText, custom.mappings), '原告张三，公司为某某有限公司');
+});
