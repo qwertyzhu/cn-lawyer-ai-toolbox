@@ -1,10 +1,38 @@
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const OUT_FILE = path.join(ROOT, 'public', 'data', 'laws-offline.json');
+const MANIFEST_FILE = path.join(ROOT, 'public', 'data', 'laws-manifest.json');
+
+const COUNTS_FILE = path.join(ROOT, 'src', 'data', 'legalDataManifest.ts');
+
+/** Keeps the bundled count constants (shown before the corpus loads) in step with the corpus. */
+function syncCountConstants(corpus) {
+  const src = fs.readFileSync(COUNTS_FILE, 'utf8');
+  const next = src
+    .replace(/(OFFLINE_LAW_ARTICLE_COUNT = )\d+/, `$1${corpus.totalArticles}`)
+    .replace(/(OFFLINE_LAW_DOC_COUNT = )\d+/, `$1${corpus.companionDocs.length + 1}`);
+  if (next !== src) fs.writeFileSync(COUNTS_FILE, next);
+}
+
+/** The app downloads laws-offline.json only when its SHA-256 and counts match this manifest. */
+function writeManifest(corpus) {
+  syncCountConstants(corpus);
+  const bytes = fs.readFileSync(OUT_FILE);
+  const manifest = {
+    schema: 1,
+    dataAsOf: corpus.dataAsOf || corpus.generatedAt || '',
+    sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
+    bytes: bytes.length,
+    docCount: corpus.docCount,
+    totalArticles: corpus.totalArticles,
+  };
+  fs.writeFileSync(MANIFEST_FILE, `${JSON.stringify(manifest, null, 2)}\n`);
+}
 const OPTIONAL_SOURCE = process.env.LAWS_CORPUS_SOURCE || '';
 
 fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
@@ -54,6 +82,7 @@ if (!OPTIONAL_SOURCE || !fs.existsSync(OPTIONAL_SOURCE)) {
     console.log(
       `[build-laws-data] Using bundled public/data/laws-offline.json (${sizeKb} KB, ${corpus.docCount} docs, ${corpus.totalArticles} articles, data as of ${corpus.dataAsOf || corpus.generatedAt})`
     );
+    writeManifest(corpus);
     process.exit(0);
   }
   console.error('[build-laws-data] Missing public/data/laws-offline.json.');
@@ -112,4 +141,5 @@ const payload = {
 };
 
 fs.writeFileSync(OUT_FILE, JSON.stringify(payload));
+writeManifest(payload);
 console.log(`[build-laws-data] Rebuilt laws-offline.json (${payload.totalArticles} articles)`);

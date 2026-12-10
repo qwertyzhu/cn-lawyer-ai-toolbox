@@ -1,0 +1,72 @@
+name: Weekly law sync
+
+# Re-reads the official texts on court.gov.cn / npc.gov.cn / gov.cn listed in scripts/law-sources.json and,
+# when one changed, opens a pull request for review (never pushes to main). flk.npc.gov.cn is not fetched:
+# the job only lists which entries are due for the manual flk check (scripts/import-flk-manual.mjs).
+on:
+  schedule:
+    - cron: '0 1 * * 1' # Mondays 09:00 China time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: law-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Sync official sources
+        run: node scripts/sync-official-laws.mjs --write --report sync-report.md
+
+      - name: Validate corpus
+        run: node scripts/build-laws-data.mjs && npm test
+
+      - name: List manual checks due
+        run: |
+          node scripts/law-review-due.mjs --out review-due.md
+          cat sync-report.md review-due.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open pull request for changed texts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- public/data/laws-offline.json; then
+            echo "No text changes."
+            exit 0
+          fi
+          branch="law-sync/$(date -u +%Y-%m-%d)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "$branch"
+          git add public/data/laws-offline.json public/data/laws-manifest.json src/data/legalDataManifest.ts
+          git commit -m "法规库每周同步 $(date -u +%Y-%m-%d)"
+          git push --force origin "$branch"
+          { cat sync-report.md; echo; echo '请核对上表中"新收录"和"有变化"的条文后再合并；合并后网页版会自动部署新法规包。'; } > pr-body.md
+          gh pr create --base main --head "$branch" --title "法规库每周同步 $(date -u +%Y-%m-%d)" --body-file pr-body.md \
+            || gh pr edit "$branch" --body-file pr-body.md
+
+      - name: Remind about manual checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if grep -q '^- \[ \]' review-due.md; then
+            title='法规库人工核对提醒'
+            num=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number')
+            if [ -n "$num" ]; then gh issue comment "$num" --body-file review-due.md; else gh issue create --title "$title" --body-file review-due.md; fi
+          fi

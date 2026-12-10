@@ -7,6 +7,7 @@ import {
   Copy,
   Download,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   Star,
@@ -18,16 +19,21 @@ import { useToolbox } from '../context/ToolboxContext';
 import { PRACTICE_CHECKLISTS } from '../data/checklists';
 import { LEGAL_DATA_MANIFEST, OFFLINE_LAW_ARTICLE_COUNT } from '../data/legalDataManifest';
 import { copyToClipboard } from '../lib/clipboard';
+import { CORPUS_STALE_AFTER_DAYS, corpusAgeDays } from '../lib/corpusUpdate.ts';
 import { bookTitle, searchStatuteEntriesDetailed } from '../lib/statuteSearch';
 import {
   buildStatuteItemsFromCorpus,
   FLK_HOME,
+  checkLawCorpusUpdate,
   getCachedLawCorpus,
+  getLawCorpusState,
   lawStatusLabel,
   loadLawCorpus,
+  onLawCorpusChange,
   resolveDocStatuses,
   type LawsCorpusPayload,
   type UnifiedLawHit,
+  sourceLabel,
 } from '../lib/lawCorpus';
 import type { ChecklistInstance } from '../types/toolbox';
 
@@ -44,12 +50,12 @@ type ScopeFilter =
   | 'starred';
 
 const SCOPE_PATTERNS: Partial<Record<ScopeFilter, RegExp>> = {
-  labor: /劳动|社会保险|工伤/,
-  company: /公司法|合伙企业|企业破产|证券|票据|保险法/,
+  labor: /劳动|社会保险|工伤|农民工|劳务派遣|年休假|女职工/,
+  company: /公司|合伙企业|企业破产|破产法|证券|票据|保险法|市场主体|外商投资/,
   ip: /著作权|商标|专利|反不正当竞争|知识产权|网络侵害|人脸识别|个人信息|电子商务/,
-  procedure: /民事诉讼|证据|仲裁法|执行|保全|查封|追加当事人|诉讼费用/,
-  criminal: /刑法|刑事诉讼/,
-  admin: /行政/,
+  procedure: /民事诉讼|证据|仲裁法|仲裁司法审查|执行|保全|查封|追加当事人|诉讼费用|拍卖|失信|限制消费|财产调查/,
+  criminal: /刑法|刑事|犯罪|治安管理处罚/,
+  admin: /行政|政府信息公开|国家赔偿|房屋征收/,
 };
 
 
@@ -76,6 +82,8 @@ export const LawsAndChecklistsTab: React.FC = () => {
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [showCatalog, setShowCatalog] = useState(false);
+  const [corpusState, setCorpusState] = useState(getLawCorpusState);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
 
   // Interactive Checklists State
   const [selectedTemplateId, setSelectedTemplateId] = useState(PRACTICE_CHECKLISTS[0].id);
@@ -111,6 +119,7 @@ export const LawsAndChecklistsTab: React.FC = () => {
       .then((data) => {
         if (!cancelled) {
           setCorpus(data);
+          setCorpusState(getLawCorpusState());
           setLoadError(null);
           setLoading(false);
         }
@@ -125,6 +134,36 @@ export const LawsAndChecklistsTab: React.FC = () => {
       cancelled = true;
     };
   }, [reloadNonce]);
+
+  useEffect(
+    () =>
+      onLawCorpusChange((data) => {
+        setCorpus(data);
+        setCorpusState(getLawCorpusState());
+      }),
+    []
+  );
+
+  const corpusAge = corpusAgeDays(corpus?.dataAsOf);
+  const corpusStale = corpusAge !== null && corpusAge > CORPUS_STALE_AFTER_DAYS;
+  const corpusFellBack = corpusState?.source === 'fallback';
+
+  const runCorpusUpdateCheck = async () => {
+    setCheckingUpdate(true);
+    try {
+      const { updated, state } = await checkLawCorpusUpdate(import.meta.env.BASE_URL);
+      const asOf = getCachedLawCorpus()?.dataAsOf || '';
+      setCorpusState(state);
+      if (updated) showToast(`离线法规库已更新到 ${asOf} 版本`);
+      else if (state.source === 'fallback') showToast(`更新未通过校验（${state.error}），继续使用 ${asOf} 版本`);
+      else if (state.source === 'latest') showToast(`已是最新版本（${asOf}）`);
+      else showToast('暂时连不上更新服务器，继续使用本机已校验的版本');
+    } catch {
+      showToast('检查更新失败，请稍后重试');
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   const allEntries = useMemo<UnifiedLawHit[]>(
     () => (corpus ? buildStatuteItemsFromCorpus(corpus) : []),
@@ -276,7 +315,7 @@ export const LawsAndChecklistsTab: React.FC = () => {
     const citeTitle =
       hit.lawTitle.startsWith(hit.fullLawTitle) && hit.lawTitle.length > hit.fullLawTitle.length ? hit.lawTitle : hit.fullLawTitle;
     const full = withVerificationMeta
-      ? `${bookTitle(citeTitle)}${statusNote}${hit.articleLabel}${docNoPrefix}：\n${hit.text}\n${hit.status === 'amended' && hit.note ? `【注意】${hit.note}\n` : ''}—— 离线语料核验截至 ${asOf}，正式提交前请核对国家法律法规数据库 ${hit.sourceUrl || FLK_HOME} 现行有效文本`
+      ? `${bookTitle(citeTitle)}${statusNote}${hit.articleLabel}${docNoPrefix}：\n${hit.text}\n${hit.status === 'amended' && hit.note ? `【注意】${hit.note}\n` : ''}—— 离线语料核验截至 ${asOf}，正式提交前请核对${sourceLabel(hit.sourceUrl)} ${hit.sourceUrl || FLK_HOME} 现行有效文本`
       : `${bookTitle(hit.fullLawTitle)}${hit.articleLabel}：\n${hit.text}`;
     await copyToClipboard(full);
     setCopiedKey(withVerificationMeta ? `${hit.key}:meta` : hit.key);
@@ -347,8 +386,12 @@ export const LawsAndChecklistsTab: React.FC = () => {
                 <h1 className="font-display text-base sm:text-lg font-bold text-[#11151C]">
                   离线法条检索
                 </h1>
-                <span className="flex-none inline-flex items-center gap-1 rounded-full bg-emerald-950/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-900">
-                  <WifiOff className="h-3 w-3 text-emerald-700" /> 语料截至{' '}
+                <span
+                  className={`flex-none inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                    corpusStale || corpusFellBack ? 'bg-amber-100 text-amber-900' : 'bg-emerald-950/10 text-emerald-900'
+                  }`}
+                >
+                  <WifiOff className={`h-3 w-3 ${corpusStale || corpusFellBack ? 'text-amber-700' : 'text-emerald-700'}`} /> 语料截至{' '}
                   {corpus?.dataAsOf || LEGAL_DATA_MANIFEST.lawsOffline.asOf}
                 </span>
               </div>
@@ -365,7 +408,25 @@ export const LawsAndChecklistsTab: React.FC = () => {
                     {showCatalog ? '收起收录清单' : '查看收录清单'}
                   </button>
                 )}
+                {corpus && (
+                  <button
+                    type="button"
+                    onClick={runCorpusUpdateCheck}
+                    disabled={checkingUpdate}
+                    className="ml-1.5 inline-flex items-center gap-0.5 font-semibold text-[#9A773E] underline-offset-2 hover:underline disabled:opacity-60"
+                  >
+                    <RefreshCw className={`h-3 w-3 ${checkingUpdate ? 'animate-spin' : ''}`} />
+                    {checkingUpdate ? '正在检查…' : '检查更新'}
+                  </button>
+                )}
               </p>
+              {corpus && (corpusFellBack || corpusStale) && (
+                <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] leading-4 text-amber-900">
+                  {corpusFellBack
+                    ? `最新法规包未通过校验（${corpusState?.error || '下载失败'}），已继续使用 ${corpus.dataAsOf} 版本，原有数据未受影响。`
+                    : `离线法规库已 ${corpusAge} 天未更新，近期新法和修改可能尚未收录，引用前请核对官方文本。`}
+                </p>
+              )}
               {showCatalog && corpus && <CorpusCatalog corpus={corpus} />}
             </div>
 
@@ -571,7 +632,7 @@ export const LawsAndChecklistsTab: React.FC = () => {
                               rel="noopener noreferrer"
                               className="underline hover:text-[#0E223D]"
                             >
-                              国家法律法规数据库核对原文
+                              {sourceLabel(hit.sourceUrl)}核对原文
                             </a>
                           </div>
                         )}
@@ -888,12 +949,12 @@ const CorpusCatalog: React.FC<{ corpus: LawsCorpusPayload }> = ({ corpus }) => {
     <div className="mt-2 max-h-80 overflow-y-auto rounded-lg border border-[#EAE5DA] bg-[#FBFAF7]">
       <ul className="divide-y divide-[#EFEAE0] text-[11px]">
         {rows.map((r) => (
-          <li key={r.id} className="flex items-center gap-2 px-3 py-1.5">
-            <span className="min-w-0 flex-1 truncate text-[#11151C]" title={r.title}>
+          <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1.5">
+            <span className="min-w-0 basis-full text-[#11151C] sm:basis-0 sm:flex-1 sm:truncate" title={r.title}>
               {r.title}
             </span>
             {r.amendedArticles > 0 && (
-              <span className="flex-none text-[10px] text-orange-700">{r.amendedArticles} 条已被修改</span>
+              <span className="flex-none text-[10px] text-orange-700 sm:ml-0">{r.amendedArticles} 条已被修改</span>
             )}
             <span className={`flex-none rounded border px-1.5 py-px text-[10px] ${STATUS_TONE[r.status] || STATUS_TONE.current}`}>
               {lawStatusLabel(r.status, r.effectiveFrom)}

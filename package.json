@@ -27,7 +27,10 @@
     "keygen": "node scripts/generate-license.mjs",
     "build:keygen": "node scripts/build-admin-keygen-app.mjs",
     "test": "node --test tests/core.test.mjs tests/server.integration.test.mjs",
-    "test:guard": "python3 tests/oss_guard.py"
+    "test:guard": "python3 tests/oss_guard.py",
+    "laws:sync": "node scripts/sync-official-laws.mjs",
+    "laws:import-flk": "node scripts/import-flk-manual.mjs",
+    "laws:due": "node scripts/law-review-due.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.563.0",
