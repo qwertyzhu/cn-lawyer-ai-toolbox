@@ -96,6 +96,10 @@ export interface Art561OffsetResult {
   finalUnpaidExpense: number;
   totalGrandRemaining: number;
   totalPaid: number;
+  /** Paid beyond everything owed (expenses, interest and principal). */
+  overpaid: number;
+  /** Repayments dated after settleDate, left out of the calculation. */
+  excludedAfterSettle: number;
 }
 
 function diffDaysYmd(a: string, b: string): number {
@@ -120,7 +124,7 @@ export function calculateArt561Offset(params: {
   settleDate?: string; // Optional final calculation cutoff date
 }): Art561OffsetResult {
   const basis = params.yearBasis || 365;
-  const dailyRate = params.annualRatePercent / 100 / basis;
+  const dailyRate = Math.max(0, Number(params.annualRatePercent) || 0) / 100 / basis;
 
   let principal = round2(Math.max(0, params.initialPrincipal));
   let unpaidInterest = 0;
@@ -128,9 +132,12 @@ export function calculateArt561Offset(params: {
   let cursorDate = params.startDate;
   let totalPaid = 0;
 
-  const sorted = [...params.repayments]
-    .filter((r) => r.date && r.amount > 0)
+  const valid = params.repayments.filter((r) => r.date && r.amount > 0);
+  const sorted = valid
+    .filter((r) => !params.settleDate || r.date <= params.settleDate)
     .sort((a, b) => a.date.localeCompare(b.date));
+  const excludedAfterSettle = valid.length - sorted.length;
+  let overpaid = 0;
 
   const rows: OffsetPeriodBreakdown[] = [];
 
@@ -157,6 +164,7 @@ export function calculateArt561Offset(params: {
     const paidToPrincipal = round2(Math.min(remainingPay, principal));
     const principalBefore = principal;
     principal = round2(principal - paidToPrincipal);
+    overpaid = round2(overpaid + remainingPay - paidToPrincipal);
 
     if (rep.date > cursorDate) {
       cursorDate = rep.date;
@@ -195,6 +203,8 @@ export function calculateArt561Offset(params: {
     finalUnpaidExpense: unpaidExpense,
     totalGrandRemaining: round2(principal + unpaidInterest + unpaidExpense),
     totalPaid,
+    overpaid,
+    excludedAfterSettle,
   };
 }
 

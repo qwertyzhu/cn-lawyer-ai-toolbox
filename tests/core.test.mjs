@@ -172,6 +172,16 @@ test('Civil Code Art. 561 offsets Expense -> Interest -> Principal in strict sta
   assert.equal(res.finalPrincipal, 89100);
 
   // Regression: empty/cleared dates must NOT yield NaN
+  const offsetBase = { initialPrincipal: 100000, initialExpense: 1000, startDate: '2025-01-01', annualRatePercent: 10, yearBasis: 365, settleDate: '2025-12-31' };
+  const overpay = calculateArt561Offset({ ...offsetBase, repayments: [{ id: 'a', date: '2025-06-01', amount: 500000 }] });
+  assert.equal(overpay.totalGrandRemaining, 0);
+  assert.equal(overpay.overpaid, 394863.01);
+  const late = calculateArt561Offset({ ...offsetBase, repayments: [{ id: 'a', date: '2026-06-01', amount: 5000 }] });
+  assert.equal(late.excludedAfterSettle, 1);
+  assert.equal(late.rows.length, 0);
+  assert.equal(late.totalPaid, 0);
+  assert.equal(calculateArt561Offset({ ...offsetBase, annualRatePercent: -10, repayments: [] }).finalUnpaidInterest, 0);
+
   const emptyDateRes = calculateArt561Offset({
     initialPrincipal: 100000,
     startDate: '',
@@ -1869,6 +1879,11 @@ test('v1.9.1 Adversarial Legal & Isolation Regression Suite (Appraisal 5d, Accou
   assert.equal(crossMonthTenure.nMonths, 0.5, '2025-01-31 to 2025-02-01 must be 0.5N, never 0N');
   assert.equal(calculateLaborSeveranceTenure('2025-01-15', '2025-07-15').nMonths, 1.0);
   assert.equal(calculateLaborSeveranceTenure('2025-06-01', '2025-05-01').hasDateConflict, true);
+  // a typo such as 1900 for 2019 must not produce an 81-month severance silently
+  const century = calculateLaborSeveranceTenure('1900-01-01', '2026-01-01');
+  assert.equal(century.valid, false);
+  assert.match(century.warningText, /超过 60 年/);
+  assert.equal(calculateLaborSeveranceTenure('1970-01-01', '2029-12-31').valid, true);
 
   // 6. P1: LPR pre-2019 guard, Art.31 transitional lending cap (2020-01-01 + 2023-09-01 filing), and independent delay base
   const pre2019Blocked = computeLprAndDelayInterest({

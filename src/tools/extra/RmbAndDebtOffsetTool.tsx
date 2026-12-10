@@ -86,6 +86,19 @@ export const RmbAndDebtOffsetTool: React.FC = () => {
     [principalStr, expenseStr, startDate, rateStr, yearBasis, repayments, settleDate]
   );
 
+  const offsetWarnings = useMemo(
+    () =>
+      [
+        offsetResult.overpaid > 0
+          ? `超额还款：还款合计超出应还费用、利息和本金 ¥${offsetResult.overpaid.toLocaleString('zh-CN')} 元，债务已清偿，超出部分未计入冲抵。`
+          : '',
+        offsetResult.excludedAfterSettle > 0
+          ? `有 ${offsetResult.excludedAfterSettle} 笔还款晚于核算截止日 ${settleDate}，未计入本次核算。`
+          : '',
+      ].filter(Boolean),
+    [offsetResult, settleDate]
+  );
+
   const offsetSummaryText = useMemo(() => {
     const lines = [
       `【依《民法典》第561条债之冲抵核算明细表】`,
@@ -100,9 +113,10 @@ export const RmbAndDebtOffsetTool: React.FC = () => {
       `---`,
       `截至 ${settleDate} 尚欠总额：¥${offsetResult.totalGrandRemaining.toLocaleString('zh-CN')} 元（${toLegalRmbUppercase(offsetResult.totalGrandRemaining)}）`,
       `其中：尚欠本金 ¥${offsetResult.finalPrincipal.toLocaleString('zh-CN')} 元｜尚欠利息 ¥${offsetResult.finalUnpaidInterest.toLocaleString('zh-CN')} 元｜尚欠费用 ¥${offsetResult.finalUnpaidExpense.toLocaleString('zh-CN')} 元。`,
+      ...offsetWarnings,
     ];
     return lines.join('\n');
-  }, [principalStr, expenseStr, startDate, settleDate, rateStr, yearBasis, offsetResult]);
+  }, [principalStr, expenseStr, startDate, settleDate, rateStr, yearBasis, offsetResult, offsetWarnings]);
 
   const copyText = async (txt: string) => {
     const ok = await copyToClipboard(txt);
@@ -425,6 +439,12 @@ export const RmbAndDebtOffsetTool: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              {offsetWarnings.map((w) => (
+                <p key={w} className="mt-3 rounded border border-amber-300/60 bg-amber-400/10 px-3 py-1.5 text-[11px] font-semibold text-amber-200">
+                  {w}
+                </p>
+              ))}
 
               <div className="mt-4 flex flex-wrap gap-2">
                 <button

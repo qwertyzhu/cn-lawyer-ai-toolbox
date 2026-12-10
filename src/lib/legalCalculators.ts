@@ -127,6 +127,9 @@ export interface LaborSeveranceTenureResult {
  * - 六个月以上不满一年的，按一年计算；
  * - 不满六个月的，向劳动者支付半个月工资的经济补偿。
  */
+/** Longest working life the severance tools accept; anything longer is a typing or date error. */
+export const MAX_TENURE_YEARS = 60;
+
 export function calculateLaborSeveranceTenure(
   startYmd: string,
   endYmd: string
@@ -155,8 +158,21 @@ export function calculateLaborSeveranceTenure(
     };
   }
 
+  const tenureLimit = addMonthsLegalYmd(startYmd, MAX_TENURE_YEARS * 12, false);
+  if (tenureLimit && tenureLimit <= endYmd) {
+    return {
+      valid: false,
+      hasDateConflict: false,
+      fullYears: 0,
+      remMonths: 0,
+      remDays: 0,
+      nMonths: 0,
+      warningText: `工作年限超过 ${MAX_TENURE_YEARS} 年，请核对入职日期与解除/终止日期`,
+    };
+  }
+
   let fullYears = 0;
-  while (fullYears < 80) {
+  while (fullYears < MAX_TENURE_YEARS) {
     const nextAnniversary = addMonthsLegalYmd(startYmd, (fullYears + 1) * 12, false);
     if (!nextAnniversary || nextAnniversary > endYmd) break;
     fullYears += 1;
