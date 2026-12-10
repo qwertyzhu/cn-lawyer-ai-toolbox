@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { CitedText } from '../../components/CitedText';
 import {
   AlertCircle,
   BellRing,
@@ -403,7 +404,7 @@ export const PreservationDeadlineTool: React.FC = () => {
               )}
 
               <p className="border-t border-white/15 pt-2 text-[11px] leading-5 text-slate-300">
-                {activePreset.basis}
+                <CitedText text={activePreset.basis} />
               </p>
             </div>
           )}

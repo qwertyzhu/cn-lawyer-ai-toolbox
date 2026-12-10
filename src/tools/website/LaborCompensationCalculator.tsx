@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { CitedText } from '../../components/CitedText';
 import { Link } from '../../components/ToolboxBridgeLink';
 import {
   ArrowLeft,
@@ -523,7 +524,7 @@ export const LaborCompensationCalculator: React.FC = () => {
               <ul className="space-y-2.5 text-xs leading-6 text-slate-600">
                 {calc.steps.map((step, i) => (
                   <li key={i} className="border-l-2 border-[#B89254]/50 pl-3">
-                    {step}
+                    <CitedText text={step} />
                   </li>
                 ))}
               </ul>

@@ -126,7 +126,7 @@ import {
   searchStatuteEntriesDetailed,
 } from '../src/lib/statuteSearch.ts';
 import { buildStatuteItemsFromCorpus } from '../src/lib/lawCorpus.ts';
-import { checkCitations } from '../src/lib/citationCheck.ts';
+import { checkCitations, splitBookCitations } from '../src/lib/citationCheck.ts';
 import { describeAiReadiness } from '../src/lib/pwaUpdate.ts';
 import { toolboxStorage } from '../src/lib/storage.ts';
 import { splitPdfIntoVerifiedVolumes } from '../src/lib/pdfVolumeSplitter.ts';
@@ -2284,4 +2284,37 @@ test('AI citation check: verifies, flags and rejects cited articles against the 
   assert.equal(named?.state, 'uncollected');
   assert.match(named.query, /海商法的司法解释第3条$/);
   assert.equal(checks.length, 5);
+});
+
+test('Tool legal-basis citations resolve against the offline corpus', () => {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const items = buildStatuteItemsFromCorpus(loadLawCorpus());
+  const files = ['src/tools/website', 'src/tools/extra', 'src/data'].flatMap((d) =>
+    fs.readdirSync(path.resolve(dir, '..', d)).map((f) => path.resolve(dir, '..', d, f))
+  );
+  // laws cited by the complaint templates that the offline corpus does not carry yet
+  const knownUncollected = new Set([
+    '道路交通安全法',
+    '食品安全法',
+    '浙江省工伤保险条例',
+    '最高人民法院关于审理侵害信息网络传播权民事纠纷案件适用法律若干问题的规定',
+    '说明',
+  ]);
+  const problems = [];
+  for (const f of files) {
+    if (!/\.(tsx?|json)$/.test(f)) continue;
+    for (const c of checkCitations(fs.readFileSync(f, 'utf8'), items, 1000)) {
+      if (c.state === 'verified' || c.state === 'flagged') continue;
+      const law = c.query.replace(/第.*$/, '');
+      if (c.state === 'uncollected' && knownUncollected.has(law)) continue;
+      problems.push(`${path.basename(f)}: ${c.raw} → ${c.state}`);
+    }
+  }
+  assert.deepEqual(problems, []);
+
+  assert.deepEqual(splitBookCitations('依据《劳动合同法》第47条第2款计算'), [
+    '依据',
+    { text: '《劳动合同法》第47条', query: '劳动合同法第47条' },
+    '第2款计算',
+  ]);
 });
