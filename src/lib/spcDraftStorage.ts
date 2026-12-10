@@ -283,8 +283,19 @@ export async function loadSpcWorkspaceIdb(): Promise<PersistedSpcIdbState | null
 /**
  * After a backup import or its undo rewrites the draft map in localStorage, copy it into the
  * IndexedDB workspace too; otherwise the 要素式文书 tool hydrates the stale IndexedDB drafts over it.
+ * Pass the draft map read before the operation: when it is unchanged, IndexedDB (which may hold
+ * drafts localStorage could not fit) is left alone.
  */
-export async function syncSpcIdbDraftsFromLocalStorage(): Promise<void> {
+export function readSpcDraftMapRaw(): string | null {
+  try {
+    return localStorage.getItem(MULTI_DRAFTS_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export async function syncSpcIdbDraftsFromLocalStorage(previousRaw: string | null): Promise<void> {
+  if (readSpcDraftMapRaw() === previousRaw) return;
   const state = await loadSpcWorkspaceIdb();
   if (!state) return;
   let drafts: Record<string, OfficialSpcDraftState> = {};
