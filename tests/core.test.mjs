@@ -2243,6 +2243,9 @@ test('Statute search: review regressions (regulations, split articles, amendment
   assert.equal(nested.parsed.keywords.length, 0);
   assert.deepEqual(nested.hits.map((h) => h.key), ['interp_civil_proc_2022:1']);
   assert.equal(first('《民法典》第585条').hits[0]?.key, 'civil:585');
+  // a bracketed title in prose stays a separate keyword
+  assert.deepEqual(first('关于《民法典》违约金').parsed.keywords, ['关于', '民法典', '违约金']);
+  assert.ok(first('关于《民法典》违约金').hits.length > 0);
   assert.equal(first('民间借贷规定（2020年12月修正）第25条').hits[0]?.key, 'minjian_jiedai_2020:25');
   // July 2013 is when the Dec-2012 revision took effect, not a revision of its own
   assert.equal(first('劳动合同法（2013年7月修正）第57条').hits.length, 0);
