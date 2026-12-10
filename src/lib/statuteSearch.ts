@@ -278,6 +278,8 @@ export function parseStatuteQuery(rawInput: string): ParsedStatuteQuery {
       /[(（]\s*((?:19|20)\d{2})\s*年?\s*(?:(\d{1,2})\s*月(?:\s*\d{1,2}\s*日)?\s*)?(?:修订|修正|版)[^()（）]*[)）]/g,
       (_m, y: string, mo?: string) => (mo ? `${y}年${Number(mo)}月` : y)
     )
+    // a title nested in a title stays one name: 关于适用《民事诉讼法》的解释 (but 依据《民法典》第585条 splits)
+    .replace(/(?<=[\u4e00-\u9fa5])《([^《》]+)》(?!\s*第)(?=[\u4e00-\u9fa5])/g, '$1')
     .replace(/[《》<>「」『』【】()（）]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -384,6 +386,14 @@ export function parseStatuteQuery(rawInput: string): ParsedStatuteQuery {
     extractedLawHint = remaining[0];
     remaining.length = 0;
   }
+
+  // a dated title among keywords names the edition: 民间借贷规定2020年8月 利率
+  const datedTitle = extractedLawHint
+    ? -1
+    : remaining.findIndex((t) =>
+        /(?:法|典|条例|(?:解释|规定)[一二三四五六七八九十1-9]?|办法)(?:19|20)\d{2}(?:年\d{1,2}月)?$/.test(t)
+      );
+  if (datedTitle >= 0 && remaining.length >= 2) extractedLawHint = remaining.splice(datedTitle, 1)[0];
 
   return {
     raw: cleaned,
