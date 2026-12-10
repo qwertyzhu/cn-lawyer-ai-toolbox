@@ -2599,3 +2599,21 @@ test('Manual flk import: a saved Word file is matched to its list entry and diff
   assert.ok(before.equals(fs.readFileSync(path.join(repo, 'public/data/laws-offline.json'))));
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('ICS export: long Chinese lines are folded at 75 octets, and a deadline keeps the same UID on re-export', () => {
+  const ev = {
+    title: '杭州星河光影文化传媒有限公司诉宁波极光科技有限公司买卖合同纠纷 · 银行存款账户冻结',
+    dueDate: '2027-10-20',
+    description: '案件：星河诉极光\n届满日：2027-10-20\n备注与核验说明：《民诉法解释》第485条：人民法院冻结被执行人的银行存款的期限不得超过一年；应在届满前提前提交续冻申请。',
+    uid: 'dl-1796876604000-due',
+  };
+  const ics = buildIcsContent([ev]);
+  const encoder = new TextEncoder();
+  for (const line of ics.split('\r\n')) {
+    assert.ok(encoder.encode(line).length <= 75, `line over 75 octets: ${line}`);
+  }
+  const unfolded = ics.replace(/\r\n /g, '');
+  assert.ok(unfolded.includes('SUMMARY:【办案期限】杭州星河光影文化传媒有限公司诉宁波极光科技有限公司买卖合同纠纷 · 银行存款账户冻结'));
+  assert.ok(unfolded.includes('UID:cnlawyer-dl-1796876604000-due@cn-lawyer-toolbox.local'));
+  assert.equal(buildIcsContent([ev]).match(/UID:.*/)[0], ics.match(/UID:.*/)[0]);
+});

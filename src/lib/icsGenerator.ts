@@ -3,6 +3,30 @@ export interface CalendarEventInput {
   dueDate: string; // YYYY-MM-DD
   description: string;
   alarmDaysBefore?: number[];
+  /** Stable id, so importing the same deadline again updates the event instead of adding a copy. */
+  uid?: string;
+}
+
+/** RFC 5545 §3.1: content lines longer than 75 octets are folded with CRLF + space, never inside a UTF-8 character. */
+function foldIcsLine(line: string): string {
+  const encoder = new TextEncoder();
+  if (encoder.encode(line).length <= 75) return line;
+  const out: string[] = [];
+  let current = '';
+  let currentBytes = 0;
+  for (const ch of line) {
+    const size = encoder.encode(ch).length;
+    const limit = out.length === 0 ? 75 : 74;
+    if (currentBytes + size > limit) {
+      out.push(current);
+      current = '';
+      currentBytes = 0;
+    }
+    current += ch;
+    currentBytes += size;
+  }
+  out.push(current);
+  return out.join('\r\n ');
 }
 
 function normalizeYmd(ymd: string): string {
@@ -52,7 +76,9 @@ export function buildIcsContent(events: CalendarEventInput[]): string {
   events.forEach((ev, idx) => {
     const dtStart = formatIcsDateValue(ev.dueDate);
     const dtEnd = nextDayYmd(ev.dueDate);
-    const uid = `cnlawyer-${dtStart}-${idx}-${Date.now()}@cn-lawyer-toolbox.local`;
+    const uid = ev.uid
+      ? `cnlawyer-${ev.uid.replace(/[^A-Za-z0-9_-]/g, '')}@cn-lawyer-toolbox.local`
+      : `cnlawyer-${dtStart}-${idx}-${Date.now()}@cn-lawyer-toolbox.local`;
     const alarms = ev.alarmDaysBefore ?? [7, 3, 1];
 
     lines.push(
@@ -87,7 +113,7 @@ export function buildIcsContent(events: CalendarEventInput[]): string {
   });
 
   lines.push('END:VCALENDAR');
-  return lines.join('\r\n');
+  return lines.map(foldIcsLine).join('\r\n');
 }
 
 export function downloadIcsFile(events: CalendarEventInput[], filename = '律师办案期限提醒.ics'): void {
