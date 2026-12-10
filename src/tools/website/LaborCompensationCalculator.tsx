@@ -228,7 +228,9 @@ export const LaborCompensationCalculator: React.FC = () => {
       : `折算工龄：${tenure.nMonths} 个月（${tenure.fullYears}年${tenure.remMonths}个月）`,
     `离职前12个月税前月均工资：${Number(avgSalary || 0).toLocaleString('zh-CN')} 元`,
     calc.isCapped ? `高薪三倍封顶基数：${Number(tripleCap || 0).toLocaleString('zh-CN')} 元（已触发封顶）` : '',
-    `测算参考总额：${fmtYuan(calc.total)}`,
+    scenario !== 'double_wage' && !tenure.valid
+      ? `无法测算：${tenure.warningText}`
+      : `测算参考总额：${fmtYuan(calc.total)}`,
   ]
     .filter(Boolean)
     .join('\n');
