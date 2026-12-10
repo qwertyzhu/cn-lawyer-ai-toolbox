@@ -130,7 +130,7 @@ import { buildStatuteItemsFromCorpus } from '../src/lib/lawCorpus.ts';
 import { checkCitations, splitBookCitations } from '../src/lib/citationCheck.ts';
 import { describeAiReadiness } from '../src/lib/pwaUpdate.ts';
 import { toolboxStorage } from '../src/lib/storage.ts';
-import { splitPdfIntoVerifiedVolumes } from '../src/lib/pdfVolumeSplitter.ts';
+import { parsePageRanges, splitPdfIntoVerifiedVolumes } from '../src/lib/pdfVolumeSplitter.ts';
 
 async function createEphemeralP256KeyPair() {
   const kp = await crypto.subtle.generateKey(
@@ -2598,4 +2598,20 @@ test('Manual flk import: a saved Word file is matched to its list entry and diff
   assert.match(out, /dry run/);
   assert.ok(before.equals(fs.readFileSync(path.join(repo, 'public/data/laws-offline.json'))));
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('Input checks: PDF page ranges flag bad parts, and reversed interest periods are invalid', () => {
+  assert.deepEqual(parsePageRanges('1-3, 5，2', 10), { indices: [0, 1, 2, 4], invalid: [] });
+  assert.deepEqual(parsePageRanges('1-3, 12, 5-4, 0, abc', 10), { indices: [0, 1, 2], invalid: ['12', '5-4', '0', 'abc'] });
+  assert.deepEqual(parsePageRanges('2—4', 10).indices, [1, 2, 3]);
+  assert.deepEqual(parsePageRanges('8-12', 10).invalid, ['8-12']);
+
+  const lpr = {
+    mode: 'lpr', principalYuan: 100000, term: '1y', multiplier: 1, bps: 0, customRate: 0, dayBasis: 365,
+    isPrivateLending: false, contractDate: '', includeDelay: false, delayStartDate: '',
+  };
+  const reversed = computeLprAndDelayInterest({ ...lpr, startDate: '2025-01-01', endDate: '2024-01-01' });
+  assert.equal(reversed.validDates, false);
+  assert.equal(reversed.totalInterest, 0);
+  assert.equal(computeLprAndDelayInterest({ ...lpr, startDate: '2024-01-01', endDate: '2024-01-01' }).validDates, true);
 });
