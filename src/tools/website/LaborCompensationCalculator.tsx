@@ -169,6 +169,10 @@ export const LaborCompensationCalculator: React.FC = () => {
       };
     }
 
+    if (!tenure.valid) {
+      return { total: 0, isCapped: false, effectiveBase: avg, effectiveN: 0, noticePay: 0, steps: [tenure.warningText] };
+    }
+
     const isCapped = avg > cap;
     const effectiveBase = isCapped ? cap : avg;
     const effectiveN = isCapped ? Math.min(tenure.nMonths, 12) : tenure.nMonths;
@@ -379,7 +383,7 @@ export const LaborCompensationCalculator: React.FC = () => {
                       <input
                         type="number"
                         min={0}
-                        max={11}
+                        max={11.5}
                         step="0.5"
                         value={manualMonths}
                         onChange={(e) => setManualMonths(e.target.value)}
