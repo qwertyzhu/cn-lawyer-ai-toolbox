@@ -78,18 +78,28 @@ export const MeetingScratchpadTool: React.FC = () => {
   const activeIdRef = useRef(current?.id || '');
   activeIdRef.current = current?.id || '';
 
+  // Count from the wall clock: background tabs throttle setInterval, so adding 1 per tick under-counts.
   useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => {
-      const cid = activeIdRef.current;
-      if (!cid) return;
+    const cid = activeIdRef.current;
+    if (!cid) return;
+    const startedAt = Date.now();
+    const baseSec = scratchpadsRef.current.find((n) => n.id === cid)?.durationSec || 0;
+    const tick = () => {
+      const next = baseSec + Math.floor((Date.now() - startedAt) / 1000);
+      const note = scratchpadsRef.current.find((n) => n.id === cid);
+      if (!note || note.durationSec === next) return;
       setScratchpads(
-        scratchpadsRef.current.map((n) =>
-          n.id === cid ? { ...n, durationSec: (n.durationSec || 0) + 1 } : n
-        )
+        scratchpadsRef.current.map((n) => (n.id === cid ? { ...n, durationSec: next } : n))
       );
-    }, 1000);
-    return () => window.clearInterval(timer);
+    };
+    const timer = window.setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+      tick();
+    };
   }, [running, setScratchpads]);
 
   if (!current) return null;
@@ -133,7 +143,7 @@ export const MeetingScratchpadTool: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${current.title.replace(/[\\/:*?"<>|]/g, '_')}.md`;
+    a.download = `${current.title.trim().replace(/[\\/:*?"<>|]/g, '_') || '办案速记'}.md`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
