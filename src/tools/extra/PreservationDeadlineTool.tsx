@@ -237,12 +237,14 @@ export const PreservationDeadlineTool: React.FC = () => {
           dueDate: item.warnDate,
           description: `案件：${item.caseName}\n届满日：${item.dueDate}\n备注与核验说明：${item.notes}`,
           alarmDaysBefore: [3, 1],
+          uid: `${item.id}-warn`,
         },
         {
           title: `${item.title}（届满日）`,
           dueDate: item.dueDate,
           description: `案件：${item.caseName}\n起始日：${item.startDate}\n备注与核验说明：${item.notes}`,
-          alarmDaysBefore: [7, 3, 1],
+          alarmDaysBefore: [30, 7, 3, 1],
+          uid: `${item.id}-due`,
         },
       ],
       `${item.caseName}_期限提醒.ics`
@@ -262,6 +264,7 @@ export const PreservationDeadlineTool: React.FC = () => {
         dueDate: d.dueDate,
         description: `提前预警日：${d.warnDate}\n备注与核验说明：${d.notes}`,
         alarmDaysBefore: [30, 7, 3, 1],
+        uid: `${d.id}-due`,
       })),
       '律师办案全部期限预警.ics'
     );

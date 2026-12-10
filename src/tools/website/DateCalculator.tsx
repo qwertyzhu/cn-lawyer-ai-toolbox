@@ -546,7 +546,7 @@ export const DateCalculator: React.FC = () => {
                         : '涉及公告送达、跨境送达或时效中断等情形时，请结合卷宗证据核实。'}
                     </p>
                     <Link
-                      to={`/contact?type=${encodeURIComponent(preset.contactType)}&sourceTool=${encodeURIComponent('法律期间与诉讼时效速算器')}&note=${encodeURIComponent(`${legalSummaryText}\n希望协助核对期限及下一步应对方案。`)}`}
+                      to={`/contact?type=${encodeURIComponent(preset.contactType)}&sourceTool=${encodeURIComponent('法律期间与诉讼时效速算器')}&dueDate=${encodeURIComponent(legalCalc?.finalEndYmd || '')}&note=${encodeURIComponent(`${legalSummaryText}\n希望协助核对期限及下一步应对方案。`)}`}
                       onClick={() => trackEvent('tool_to_contact')}
                       className="inline-flex flex-none items-center justify-center gap-2 rounded-[2px] bg-[#11151C] px-5 py-2.5 text-xs font-semibold text-[#F6F4EF] hover:bg-[#0E223D]"
                     >
