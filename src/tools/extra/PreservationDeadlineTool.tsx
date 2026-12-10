@@ -534,7 +534,10 @@ export const PreservationDeadlineTool: React.FC = () => {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setDeadlines(deadlines.filter((d) => d.id !== item.id))}
+                          onClick={() => {
+                            if (!window.confirm(`确定删除「${item.title}」这条期限吗？删除后无法恢复。`)) return;
+                            setDeadlines(deadlines.filter((d) => d.id !== item.id));
+                          }}
                           className="rounded border border-[#D8D1C3] bg-white p-1.5 text-slate-400 hover:text-red-600"
                           title="删除"
                         >
