@@ -2318,4 +2318,9 @@ test('Nested law titles cite as 《…〈…〉…》 and that form resolves', (
   const c = checkCitations('依据《最高人民法院关于适用〈中华人民共和国民事诉讼法〉的解释》第90条', items)[0];
   assert.equal(c?.state, 'verified');
   assert.equal(c.hit.key, 'interp_civil_proc_2022:90');
+  // keyword search for a quoted nested title still finds articles that quote it with 〈〉
+  assert.deepEqual(
+    searchStatuteEntriesDetailed(items, '废止 适用〈中华人民共和国民事诉讼法〉若干问题的意见').hits.map((h) => h.key),
+    ['interp_civil_proc_2022:550']
+  );
 });
