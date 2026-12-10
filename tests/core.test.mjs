@@ -2234,6 +2234,15 @@ test('Statute search: review regressions (regulations, split articles, amendment
   // a dated revision that is not the collected one must not be answered with the collected text
   const aug2020 = first('民间借贷规定（2020年8月修正）第26条');
   assert.match(aug2020.versionNotice, /无法核对是否为2020年8月的版本/);
+  // the same dated title followed by a keyword keeps the edition check
+  const aug2020Kw = first('民间借贷规定（2020年8月修正） 利率');
+  assert.equal(aug2020Kw.parsed.lawHint, '民间借贷规定2020年8月');
+  assert.match(aug2020Kw.versionNotice, /无法核对是否为2020年8月的版本/);
+  // a title nested in a title is one name, not 的解释 plus keywords
+  const nested = first('最高人民法院关于适用《中华人民共和国民事诉讼法》的解释第1条');
+  assert.equal(nested.parsed.keywords.length, 0);
+  assert.deepEqual(nested.hits.map((h) => h.key), ['interp_civil_proc_2022:1']);
+  assert.equal(first('《民法典》第585条').hits[0]?.key, 'civil:585');
   assert.equal(first('民间借贷规定（2020年12月修正）第25条').hits[0]?.key, 'minjian_jiedai_2020:25');
   // July 2013 is when the Dec-2012 revision took effect, not a revision of its own
   assert.equal(first('劳动合同法（2013年7月修正）第57条').hits.length, 0);
