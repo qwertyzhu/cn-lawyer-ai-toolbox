@@ -464,7 +464,9 @@ export const toolboxStorage = {
       if (Array.isArray(parsed.history)) {
         const next =
           mode === 'merge'
-            ? mergeArrayById(toolboxStorage.getHistory(), parsed.history).slice(0, 60)
+            ? mergeArrayById(toolboxStorage.getHistory(), parsed.history)
+                .sort((a, b) => (Date.parse(String(b.createdAt)) || 0) - (Date.parse(String(a.createdAt)) || 0))
+                .slice(0, 60)
             : parsed.history;
         writeJsonStrict(KEYS.HISTORY, next);
       }
@@ -562,6 +564,11 @@ export const toolboxStorage = {
         if (mode === 'overwrite' || !localStorage.getItem(SPC_LEGACY_DRAFT_KEY)) {
           writeJsonStrict(SPC_LEGACY_DRAFT_KEY, parsed.spcLegacyDraft);
         }
+      } else if (mode === 'overwrite' && 'spcDraftsByTemplate' in parsed && 'spcLegacyDraft' in parsed) {
+        // The backup (or the pre-import snapshot used by "undo import") had no drafts:
+        // overwriting must not keep drafts that only came from the replaced data.
+        localStorage.removeItem(SPC_MULTI_DRAFTS_KEY);
+        localStorage.removeItem(SPC_LEGACY_DRAFT_KEY);
       }
     } catch {
       for (const [k, prevVal] of snapshotBefore.entries()) {

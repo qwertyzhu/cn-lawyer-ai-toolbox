@@ -2632,3 +2632,45 @@ test('Input checks: PDF page ranges flag bad parts, and reversed interest period
   assert.equal(reversed.totalInterest, 0);
   assert.equal(computeLprAndDelayInterest({ ...lpr, startDate: '2024-01-01', endDate: '2024-01-01' }).validDates, true);
 });
+
+test('Workspace import: undo removes drafts the import brought in, and merged history keeps the newest entries', () => {
+  const store = new Map();
+  const prevDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    writable: true,
+    value: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+      clear: () => store.clear(),
+    },
+  });
+  try {
+    const backup = JSON.stringify({
+      app: 'cn-lawyer-ai-toolbox',
+      exportedAt: '2026-12-01T00:00:00.000Z',
+      spcDraftsByTemplate: { activeTemplateId: 't1', drafts: { t1: { clientName: '其他客户' } } },
+    });
+    toolboxStorage.importFullWorkspaceJson(backup);
+    assert.ok(store.get('spc2025_drafts_by_tpl_v3')?.includes('其他客户'));
+    toolboxStorage.restoreImportRollback();
+    assert.equal(store.has('spc2025_drafts_by_tpl_v3'), false);
+
+    store.clear();
+    for (let i = 0; i < 40; i++) toolboxStorage.addHistory({ toolId: 'x', title: `本机${i}`, summary: '' });
+    const incoming = Array.from({ length: 30 }, (_, i) => ({
+      id: `inc-${i}`,
+      title: '备份',
+      createdAt: new Date(Date.now() + 1e6 + i).toISOString(),
+    }));
+    toolboxStorage.importFullWorkspaceJson(JSON.stringify({ app: 'cn-lawyer-ai-toolbox', history: incoming }));
+    const hist = toolboxStorage.getHistory();
+    assert.equal(hist.length, 60);
+    assert.equal(hist.filter((h) => h.id.startsWith('inc-')).length, 30);
+    assert.equal(hist[0].id, 'inc-29');
+  } finally {
+    if (prevDescriptor) Object.defineProperty(globalThis, 'localStorage', prevDescriptor);
+    else delete globalThis.localStorage;
+  }
+});
