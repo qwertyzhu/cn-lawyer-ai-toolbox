@@ -2439,6 +2439,13 @@ test('Corpus update: a tampered or unreachable new corpus keeps the last verifie
   const offline = corpusLoaderFixture({ corpusBytes: newBytes, stored, fail: { manifest: true } });
   assert.equal((await loadVerifiedCorpus('/', offline.deps)).source, 'offline');
 
+  const sameShaWrongSize = corpusLoaderFixture({ corpusBytes: oldBytes, stored, manifestOverride: { bytes: oldBytes.byteLength + 1 } });
+  const r8 = await loadVerifiedCorpus('/', sameShaWrongSize.deps);
+  assert.equal(r8.source, 'fallback', 'a manifest whose size contradicts the verified copy is not "up to date"');
+  assert.match(r8.error, /大小不一致/);
+  const unchanged = corpusLoaderFixture({ corpusBytes: oldBytes, stored });
+  assert.equal((await loadVerifiedCorpus('/', unchanged.deps)).source, 'latest');
+
   const fresh = corpusLoaderFixture({ corpusBytes: newBytes, stored });
   const r5 = await loadVerifiedCorpus('/', fresh.deps);
   assert.equal(r5.source, 'latest');

@@ -113,6 +113,9 @@ export async function loadVerifiedCorpus(baseUrl: string, deps: CorpusLoaderDeps
 
   if (manifest) {
     if (storedCorpus && stored?.sha256 === manifest.sha256) {
+      const problem =
+        stored.bytes.byteLength !== manifest.bytes ? '版本清单与法规包大小不一致' : corpusProblem(storedCorpus, manifest);
+      if (problem) return { corpus: storedCorpus, source: 'fallback', sha256: stored.sha256, error: problem };
       return { corpus: storedCorpus, source: 'latest', sha256: manifest.sha256 };
     }
     let error = '';
