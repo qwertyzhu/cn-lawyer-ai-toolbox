@@ -92,3 +92,37 @@
     background: #ffffff !important;
   }
 }
+
+/* slate-400 small print is ~2.6:1 on the paper backgrounds; slate-500 brings it to ~4.5:1 */
+html:not(.dark) .text-slate-400 {
+  color: var(--color-slate-500);
+}
+/* …except on the navy/ink cards, where slate-400 is already the legible choice */
+html:not(.dark)
+  :is(
+    [class~="bg-[#0E223D]"],
+    [class~="bg-[#0E223D]/90"],
+    [class~="bg-[#091628]"],
+    [class~="bg-[#091628]/90"],
+    [class~="bg-[#091628]/85"],
+    [class~="bg-[#091526]"],
+    [class~="bg-[#091220]"],
+    [class~="bg-[#060D18]"],
+    [class~="bg-[#101826]/95"],
+    [class~="bg-[#11151C]"],
+    [class~="bg-[#163257]"],
+    [class~="bg-[#16325A]"],
+    [class~="bg-[#16345B]"],
+    [class~="bg-[#17345C]"],
+    [class~="bg-[#17345D]"],
+    [class~="bg-[#1A3761]"],
+    [class~="bg-[#23477A]"],
+    [class~="bg-[#24487C]"],
+    [class~="bg-black"],
+    [class~="from-[#0C1D35]"],
+    [class~="from-[#0E223D]"],
+    [class~="from-[#102747]"]
+  )
+  .text-slate-400 {
+  color: var(--color-slate-400);
+}
