@@ -61,16 +61,18 @@ for (const src of sources.filter((s) => s.publisher === 'auto' && (!only || only
     });
     const old = stored.get(src.id);
     const d = diffItems(old?.items, doc.items);
+    // npc.gov.cn does not complete a TLS handshake with standard clients, so those pages come over plain HTTP.
+    const via = src.url.startsWith('http://') ? '（HTTP 未加密取得，合并前请对照官网原文）' : '';
     const metaChanged = old && (old.docNo !== doc.docNo || old.effectiveFrom !== doc.effectiveFrom || old.status !== doc.status);
     if (!old) {
-      rows.push(`| ${src.shortTitle} | 新收录 | ${doc.count} 条，${doc.docNo || '无文号'}，${doc.effectiveFrom || '施行日期未注明'} 起施行 |`);
+      rows.push(`| ${src.shortTitle} | 新收录 | ${doc.count} 条，${doc.docNo || '无文号'}，${doc.effectiveFrom || '施行日期未注明'} 起施行${via} |`);
       updates.push(doc);
     } else if (metaChanged && (doc.effectiveFrom || '') > (old.effectiveFrom || '') && old.docNo + old.effectiveFrom !== doc.docNo + doc.effectiveFrom) {
       const when = doc.status === 'pending' ? `${doc.effectiveFrom} 起施行，届时自动切换` : '已施行，旧版标为已被修改';
-      rows.push(`| ${src.shortTitle} | 新版本，旧版保留 | ${doc.docNo || '无文号'}，${when}；${formatDiff(d)} |`);
+      rows.push(`| ${src.shortTitle} | 新版本，旧版保留 | ${doc.docNo || '无文号'}，${when}；${formatDiff(d)}${via} |`);
       updates.push({ ...doc, provenance: { ...doc.provenance, previousSha256: old.provenance?.sha256 } });
     } else if (!d.same || metaChanged) {
-      rows.push(`| ${src.shortTitle} | 有变化 | ${formatDiff(d)}${metaChanged ? '；文号/施行日期/状态变化' : ''} |`);
+      rows.push(`| ${src.shortTitle} | 有变化 | ${formatDiff(d)}${metaChanged ? '；文号/施行日期/状态变化' : ''}${via} |`);
       updates.push({ ...doc, provenance: { ...doc.provenance, previousSha256: old.provenance?.sha256 } });
     } else {
       rows.push(`| ${src.shortTitle} | 无变化 | ${doc.count} 条 |`);

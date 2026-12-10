@@ -8,8 +8,20 @@ const ROOT = path.resolve(__dirname, '..');
 const OUT_FILE = path.join(ROOT, 'public', 'data', 'laws-offline.json');
 const MANIFEST_FILE = path.join(ROOT, 'public', 'data', 'laws-manifest.json');
 
+const COUNTS_FILE = path.join(ROOT, 'src', 'data', 'legalDataManifest.ts');
+
+/** Keeps the bundled count constants (shown before the corpus loads) in step with the corpus. */
+function syncCountConstants(corpus) {
+  const src = fs.readFileSync(COUNTS_FILE, 'utf8');
+  const next = src
+    .replace(/(OFFLINE_LAW_ARTICLE_COUNT = )\d+/, `$1${corpus.totalArticles}`)
+    .replace(/(OFFLINE_LAW_DOC_COUNT = )\d+/, `$1${corpus.companionDocs.length + 1}`);
+  if (next !== src) fs.writeFileSync(COUNTS_FILE, next);
+}
+
 /** The app downloads laws-offline.json only when its SHA-256 and counts match this manifest. */
 function writeManifest(corpus) {
+  syncCountConstants(corpus);
   const bytes = fs.readFileSync(OUT_FILE);
   const manifest = {
     schema: 1,

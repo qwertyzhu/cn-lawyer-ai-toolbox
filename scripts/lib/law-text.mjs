@@ -108,7 +108,14 @@ export function parseArticles(paras) {
   let chapter = '';
   let section = '';
   let current = null;
+  let annex = false;
   for (const line of paras) {
+    // An annex (附录/附件/附表) after the last article belongs to it; its numbered lines are not headings.
+    if (current && /^附\s*(?:录|件|表)/.test(line)) annex = true;
+    if (annex) {
+      current.text += `\n${line}`;
+      continue;
+    }
     const art = line.match(ARTICLE_RE);
     if (art) {
       const no = cnToInt(art[1]);

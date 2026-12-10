@@ -9,8 +9,7 @@ import {
   getCachedLawCorpus,
   lawStatusLabel,
   loadLawCorpus,
-  type LawsCorpusPayload,
-} from '../lib/lawCorpus';
+  type LawsCorpusPayload, onLawCorpusChange } from '../lib/lawCorpus';
 import { OFFLINE_LAW_ARTICLE_COUNT_LABEL } from '../data/legalDataManifest';
 
 interface CommandSearchModalProps {
@@ -33,6 +32,8 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({ open, on
       cancelled = true;
     };
   }, [open, corpus]);
+
+  useEffect(() => onLawCorpusChange(setCorpus), []);
 
   const statuteItems = useMemo(() => (corpus ? buildStatuteItemsFromCorpus(corpus) : []), [corpus]);
 

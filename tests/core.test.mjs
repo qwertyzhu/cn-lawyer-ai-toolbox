@@ -2532,6 +2532,27 @@ test('Law sync: official page text becomes a document only when the expected edi
   assert.deepEqual([d.changed, d.added, d.removed, d.same], [['第一条'], ['第三条'], [], false]);
 });
 
+test('Law sync: annexes after the last article are kept, and an ambiguous manual file is refused', async () => {
+  const { bodyParagraphs, matchSource } = await import('../scripts/lib/law-doc.mjs');
+  const { loadSources } = await import('../scripts/lib/law-text.mjs');
+  const paras = ['示例规定', '第一条 违反本规定附录的，处以罚款。', '第二条 本规定自公布之日起施行。', '附录：', '禁忌从事的劳动范围', '一、矿山井下作业；', '（一）井下；', '解读', '登录'];
+  const body = bodyParagraphs(paras);
+  assert.ok(body.includes('禁忌从事的劳动范围') && body.includes('一、矿山井下作业；'));
+  assert.ok(body.includes('（一）井下；') && !body.includes('解读') && !body.includes('登录'));
+  assert.ok(loadLawCorpus().companionDocs.find((d) => d.id === 'reg_female_workers').items.at(-1).text.includes('矿山井下作业'));
+  const sources = loadSources();
+  // two editions share one title: guessing would overwrite the law in force
+  const tm = sources.filter((s) => s.publisher === 'flk' && s.fullTitle === '中华人民共和国商标法');
+  assert.ok(tm.length > 1);
+  assert.throws(() => matchSource('商标法.docx', ['中华人民共和国商标法', '第一条 内容。'], sources), /同时匹配/);
+  assert.equal(matchSource(`${tm[0].id}.docx`, ['中华人民共和国商标法'], sources).id, tm[0].id);
+  // manual entries without a flk detail id still match by title
+  const flkTitles = sources.filter((s) => s.publisher === 'flk').map((s) => s.fullTitle);
+  const noId = sources.find((s) => s.publisher === 'flk' && !s.flk && flkTitles.filter((t) => t.includes(s.fullTitle) || s.fullTitle.includes(t)).length === 1);
+  assert.ok(noId, 'a manual entry without a flk id');
+  assert.equal(matchSource('download.docx', [noId.fullTitle, '第一条 内容。'], sources).id, noId.id);
+});
+
 test('Law sources: every list entry names a sanctioned source, and flk is never fetched automatically', async () => {
   const { AUTO_HOSTS, loadSources } = await import('../scripts/lib/law-text.mjs');
   const sources = loadSources();

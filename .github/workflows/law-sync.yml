@@ -54,7 +54,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git checkout -b "$branch"
-          git add public/data/laws-offline.json public/data/laws-manifest.json
+          git add public/data/laws-offline.json public/data/laws-manifest.json src/data/legalDataManifest.ts
           git commit -m "法规库每周同步 $(date -u +%Y-%m-%d)"
           git push --force origin "$branch"
           { cat sync-report.md; echo; echo '请核对上表中"新收录"和"有变化"的条文后再合并；合并后网页版会自动部署新法规包。'; } > pr-body.md
