@@ -651,7 +651,8 @@
       ],
       "promulgatedAt": "2019-04-23",
       "effectiveFrom": "2019-04-23",
-      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入"
+      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入",
+      "edition": "2019年4月23日"
     },
     {
       "id": "law_urban_real_estate",
@@ -666,7 +667,8 @@
       ],
       "promulgatedAt": "2019-08-26",
       "effectiveFrom": "2020-01-01",
-      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入"
+      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入",
+      "edition": "2019年8月26日"
     },
     {
       "id": "law_bidding",
@@ -681,7 +683,8 @@
       ],
       "promulgatedAt": "2017-12-27",
       "effectiveFrom": "2017-12-28",
-      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入"
+      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入",
+      "edition": "2017年12月27日"
     },
     {
       "id": "reg_bidding_impl",
@@ -1057,7 +1060,8 @@
       ],
       "promulgatedAt": "2025-06-27",
       "effectiveFrom": "2026-01-01",
-      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入"
+      "manualReason": "人大网只能经 HTTP 访问（HTTPS 握手失败），未加密取得的正文不写入法规库；待从 flk 人工导入",
+      "edition": "本法自2026年1月1日起施行"
     },
     {
       "id": "interp_fraud_2011",

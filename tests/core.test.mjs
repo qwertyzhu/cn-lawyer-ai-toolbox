@@ -2569,6 +2569,8 @@ test('Law sources: every list entry names a sanctioned source, and flk is never 
     }
     if (s.flk) assert.match(s.flk, /^[0-9a-f]{32}$/, `${s.id} flk id`);
     if (s.publisher === 'pending') assert.ok(s.pending && s.pending.length > 6, `${s.id} pending reason`);
+    // a manual import must show the same edition the automatic source did, so an older download is refused
+    if (s.manualReason) assert.ok(s.edition, `${s.id} needs an edition marker`);
   }
   assert.ok(!AUTO_HOSTS.some((h) => h.includes('flk')));
   // every stored document is on the list, so the weekly job and the manual check cover it
