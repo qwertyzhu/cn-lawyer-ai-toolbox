@@ -2617,6 +2617,26 @@ test('Manual flk import: a saved Word file is matched to its list entry and diff
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('ICS export: long Chinese lines are folded at 75 octets, and a deadline keeps the same UID on re-export', () => {
+  const ev = {
+    title: '杭州星河光影文化传媒有限公司诉宁波极光科技有限公司买卖合同纠纷 · 银行存款账户冻结',
+    dueDate: '2027-10-20',
+    description: '案件：星河诉极光\n届满日：2027-10-20\n备注与核验说明：《民诉法解释》第485条：人民法院冻结被执行人的银行存款的期限不得超过一年；应在届满前提前提交续冻申请。',
+    uid: 'dl-1796876604000-due',
+  };
+  const ics = buildIcsContent([ev]);
+  const encoder = new TextEncoder();
+  for (const line of ics.split('\r\n')) {
+    assert.ok(encoder.encode(line).length <= 75, `line over 75 octets: ${line}`);
+  }
+  const unfolded = ics.replace(/\r\n /g, '');
+  assert.ok(unfolded.includes('SUMMARY:【办案期限】杭州星河光影文化传媒有限公司诉宁波极光科技有限公司买卖合同纠纷 · 银行存款账户冻结'));
+  assert.ok(unfolded.includes('UID:cnlawyer-dl-1796876604000-due@cn-lawyer-toolbox.local'));
+  assert.equal(buildIcsContent([ev]).match(/UID:.*/)[0], ics.match(/UID:.*/)[0]);
+});
+
+
+
 test('Redactor: names written right after a role, landlines, 15-digit IDs, and custom terms that overlap placeholders', () => {
   const text =
     '原告张三与被告李四签订合同，被告王五于2023年5月1日向原告借款。委托诉讼代理人赵六，联系电话：010-87654321，（0571）88886666。旧身份证号110101900307123。';
@@ -2658,4 +2678,46 @@ test('Input checks: PDF page ranges flag bad parts, and reversed interest period
   assert.equal(reversed.validDates, false);
   assert.equal(reversed.totalInterest, 0);
   assert.equal(computeLprAndDelayInterest({ ...lpr, startDate: '2024-01-01', endDate: '2024-01-01' }).validDates, true);
+});
+
+test('Workspace import: undo removes drafts the import brought in, and merged history keeps the newest entries', () => {
+  const store = new Map();
+  const prevDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    writable: true,
+    value: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+      clear: () => store.clear(),
+    },
+  });
+  try {
+    const backup = JSON.stringify({
+      app: 'cn-lawyer-ai-toolbox',
+      exportedAt: '2026-12-01T00:00:00.000Z',
+      spcDraftsByTemplate: { activeTemplateId: 't1', drafts: { t1: { clientName: '其他客户' } } },
+    });
+    toolboxStorage.importFullWorkspaceJson(backup);
+    assert.ok(store.get('spc2025_drafts_by_tpl_v3')?.includes('其他客户'));
+    toolboxStorage.restoreImportRollback();
+    assert.equal(store.has('spc2025_drafts_by_tpl_v3'), false);
+
+    store.clear();
+    for (let i = 0; i < 40; i++) toolboxStorage.addHistory({ toolId: 'x', title: `本机${i}`, summary: '' });
+    const incoming = Array.from({ length: 30 }, (_, i) => ({
+      id: `inc-${i}`,
+      title: '备份',
+      createdAt: new Date(Date.now() + 1e6 + i).toISOString(),
+    }));
+    toolboxStorage.importFullWorkspaceJson(JSON.stringify({ app: 'cn-lawyer-ai-toolbox', history: incoming }));
+    const hist = toolboxStorage.getHistory();
+    assert.equal(hist.length, 60);
+    assert.equal(hist.filter((h) => h.id.startsWith('inc-')).length, 30);
+    assert.equal(hist[0].id, 'inc-29');
+  } finally {
+    if (prevDescriptor) Object.defineProperty(globalThis, 'localStorage', prevDescriptor);
+    else delete globalThis.localStorage;
+  }
 });

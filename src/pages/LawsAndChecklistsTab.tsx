@@ -897,9 +897,10 @@ export const LawsAndChecklistsTab: React.FC = () => {
               {currentInstance && (
                 <button
                   type="button"
-                  onClick={() =>
-                    setChecklists(checklists.filter((c) => c.id !== currentInstance.id))
-                  }
+                  onClick={() => {
+                    if (!window.confirm(`确定删除分案卡「${currentInstance.caseLabel || "未命名"}」吗？删除后无法恢复。`)) return;
+                    setChecklists(checklists.filter((c) => c.id !== currentInstance.id));
+                  }}
                   className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-red-600"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> 删除当前分案卡

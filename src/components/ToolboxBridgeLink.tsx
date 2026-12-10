@@ -135,8 +135,14 @@ export const Link: React.FC<BridgeLinkProps> = ({ to, className, onClick, childr
         .filter(Boolean)[1] || cleanNote.slice(0, 60);
 
     // Extract due date if this is DateCalculator
-    const dateMatches = [...cleanNote.matchAll(/20\d{2}-\d{2}-\d{2}/g)].map((m) => m[0]);
-    const extractedDueDate = dateMatches.length > 0 ? dateMatches[dateMatches.length - 1] : null;
+    // Prefer the explicit due date; otherwise ignore the "距今日（today）" line, which is not a deadline.
+    const explicitDue = qs.get('dueDate') || '';
+    const dateMatches = [...cleanNote.replace(/距今日（[^）]*）/g, '').matchAll(/20\d{2}-\d{2}-\d{2}/g)].map((m) => m[0]);
+    const extractedDueDate = /^20\d{2}-\d{2}-\d{2}$/.test(explicitDue)
+      ? explicitDue
+      : dateMatches.length > 0
+      ? dateMatches[dateMatches.length - 1]
+      : null;
     const isDateTool = toolId === 'date-calculator' && Boolean(extractedDueDate);
     const isFeeTool = toolId === 'litigation-fee-calculator';
 
