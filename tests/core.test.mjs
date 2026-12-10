@@ -2279,6 +2279,7 @@ test('AI citation check: verifies, flags and rejects cited articles against the 
   const foreign = checkCitations('涉外民事关系法律适用法司法解释（一）第1条', items)[0];
   assert.equal(foreign?.state, 'uncollected');
   assert.match(foreign.query, /^涉外民事关系法律适用法司法解释（一）第1条$/);
+  assert.equal(checkCitations('法院认为该法第31条', items).length, 0);
   const named = checkCitations('参照海商法的司法解释第3条', items)[0];
   assert.equal(named?.state, 'uncollected');
   assert.match(named.query, /海商法的司法解释第3条$/);

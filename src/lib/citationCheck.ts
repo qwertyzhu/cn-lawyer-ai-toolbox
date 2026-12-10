@@ -124,8 +124,9 @@ export function checkCitations<T extends SearchableStatuteItem>(text: string, it
       }
     }
     if (!law) law = name.replace(/^.*[了的在将按是对向由被为]/, '');
-    // 某某法的司法解释 must keep its name rather than shrink to a bare back-reference
-    if (BACK_REFERENCE_RE.test(law)) law = name;
+    // 某某法的司法解释 keeps its name; 法院认为该法 is a back-reference and is skipped
+    if (law === '司法解释' && name.endsWith('的司法解释')) law = name;
+    else if (BACK_REFERENCE_RE.test(law)) continue;
     if (law.length < 2) continue;
     // 旧公司法 / 原合同法 cite a replaced edition, which the current text cannot verify
     const oldEdition = /[旧原老]$/.test(prefix);
