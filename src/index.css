@@ -92,3 +92,8 @@
     background: #ffffff !important;
   }
 }
+
+/* slate-400 small print is ~2.6:1 on the paper backgrounds; slate-500 brings it to ~4.5:1 */
+html:not(.dark) .text-slate-400 {
+  color: var(--color-slate-500);
+}
