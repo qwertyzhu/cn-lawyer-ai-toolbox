@@ -18,6 +18,14 @@
     <link rel="icon" type="image/svg+xml" href="./brand-emblem.svg" />
     <link rel="apple-touch-icon" href="./brand-emblem.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <script>
+      try {
+        var t = localStorage.getItem('cn_lawyer_box_theme_v1');
+        if (t === 'dark' || (t !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
     <title>中国律师 AI 工具箱 · CN Lawyer AI Toolbox</title>
   </head>
   <body class="bg-[#F6F4EF] text-[#14181F] antialiased selection:bg-[#0E223D] selection:text-[#F6F4EF]">
