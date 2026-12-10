@@ -78,18 +78,39 @@ export const MeetingScratchpadTool: React.FC = () => {
   const activeIdRef = useRef(current?.id || '');
   activeIdRef.current = current?.id || '';
 
+  // Add elapsed wall time on each tick: background tabs throttle setInterval, so adding 1 per
+  // callback under-counts. Date.now() keeps running while a locked phone sleeps; a backward
+  // clock correction is clamped to 0 instead of erasing recorded time.
   useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => {
-      const cid = activeIdRef.current;
-      if (!cid) return;
+    const cid = activeIdRef.current;
+    if (!cid) return;
+    let last = Date.now();
+    let carryMs = 0;
+    const tick = () => {
+      const now = Date.now();
+      carryMs += Math.max(0, now - last);
+      last = now;
+      const add = Math.floor(carryMs / 1000);
+      if (add <= 0) return;
+      carryMs -= add * 1000;
+      if (!scratchpadsRef.current.some((n) => n.id === cid)) {
+        setRunning(false);
+        return;
+      }
       setScratchpads(
         scratchpadsRef.current.map((n) =>
-          n.id === cid ? { ...n, durationSec: (n.durationSec || 0) + 1 } : n
+          n.id === cid ? { ...n, durationSec: (n.durationSec || 0) + add } : n
         )
       );
-    }, 1000);
-    return () => window.clearInterval(timer);
+    };
+    const timer = window.setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+      tick();
+    };
   }, [running, setScratchpads]);
 
   if (!current) return null;
@@ -133,7 +154,7 @@ export const MeetingScratchpadTool: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${current.title.replace(/[\\/:*?"<>|]/g, '_')}.md`;
+    a.download = `${current.title.trim().replace(/[\\/:*?"<>|]/g, '_') || '办案速记'}.md`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
