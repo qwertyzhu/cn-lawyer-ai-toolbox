@@ -191,6 +191,42 @@ const DEFAULT_OPTS: Required<Omit<RedactOptions, 'existingMappings'>> = {
   customTerms: [],
 };
 
+/**
+ * Replaces `original` everywhere except inside placeholders this redaction already issued
+ * (e.g. a custom term "公司" must not touch "[公司主体A]"). Only issued placeholders are
+ * protected: bracketed text the user typed, like "[联系电话 138…]", is still redacted.
+ */
+function replaceOutsidePlaceholders(
+  text: string,
+  original: string,
+  placeholder: string,
+  issued: string[]
+): { text: string; count: number } {
+  let count = 0;
+  const swap = (segment: string) => {
+    const parts = segment.split(original);
+    count += parts.length - 1;
+    return parts.join(placeholder);
+  };
+  const guarded = issued.filter((p) => p.includes(original));
+  if (guarded.length === 0) return { text: swap(text), count };
+  const tokenRe = new RegExp(
+    guarded
+      .sort((x, y) => y.length - x.length)
+      .map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('|'),
+    'g'
+  );
+  let out = '';
+  let last = 0;
+  for (const m of text.matchAll(tokenRe)) {
+    out += swap(text.slice(last, m.index)) + m[0];
+    last = (m.index ?? 0) + m[0].length;
+  }
+  out += swap(text.slice(last));
+  return { text: out, count };
+}
+
 export function redactLegalText(input: string, options?: RedactOptions): RedactionResult {
   const existing = options?.existingMappings || [];
   if (!input || !input.trim()) {
@@ -247,6 +283,10 @@ export function redactLegalText(input: string, options?: RedactOptions): Redacti
     for (const m of input.matchAll(idRe)) {
       register(m[0], 'id_card', 92);
     }
+    const legacyIdRe = /(?<!\d)[1-9]\d{7}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}(?!\d)/g;
+    for (const m of input.matchAll(legacyIdRe)) {
+      register(m[0], 'id_card', 92);
+    }
     const creditRe = /(?<![0-9A-Z])(?:91|92|93|51|52|53|11|12)[0-9A-HJ-NPQRTUWXY]{16}(?![0-9A-Z])/g;
     for (const m of input.matchAll(creditRe)) {
       register(m[0], 'credit_code', 91);
@@ -266,6 +306,10 @@ export function redactLegalText(input: string, options?: RedactOptions): Redacti
   if (opts.redactPhones) {
     const phoneRe = /(?<!\d)(?:\+?86[-\s]?)?1[3-9]\d[\s-]?\d{4}[\s-]?\d{4}(?!\d)/g;
     for (const m of input.matchAll(phoneRe)) {
+      register(m[0], 'phone', 80);
+    }
+    const landlineRe = /(?<![\d-])(?:0\d{2,3}-|[（(]0\d{2,3}[）)]\s?)[2-9]\d{6,7}(?:-\d{1,6})?(?![\d-])/g;
+    for (const m of input.matchAll(landlineRe)) {
       register(m[0], 'phone', 80);
     }
     const emailRe = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,10}/g;
@@ -306,7 +350,10 @@ export function redactLegalText(input: string, options?: RedactOptions): Redacti
 
   if (opts.redactNames) {
     const roleList =
-      '原告|被告|上诉人|被上诉人|申请人|被申请人|被执行人|申请执行人|第三人|法定代表人|委托人|受托人|出租方|承租方|发包人|承包人|甲方|乙方|丙方|借款人|出借人|保证人|担保人|犯罪嫌疑人|被告人|被害人|证人|员工|劳动者|联系人|收款人|户名|股东|异议人|债权人|债务人';
+      '原告|被告|上诉人|被上诉人|申请人|被申请人|被执行人|申请执行人|第三人|法定代表人|委托人|受托人|出租方|承租方|发包人|承包人|甲方|乙方|丙方|借款人|出借人|保证人|担保人|犯罪嫌疑人|被告人|被害人|证人|员工|劳动者|联系人|收款人|户名|股东|异议人|债权人|债务人|委托诉讼代理人|诉讼代理人|委托代理人|法定代理人|实际控制人|负责人'
+        .split('|')
+        .sort((a, b) => b.length - a.length)
+        .join('|');
     const roleNamePunctRe = new RegExp(
       `(?:${roleList})(?:（[^）]{1,10}）)?[：:\\s、，]*([\\u4e00-\\u9fa5]{2,4})(?=[，,。；;：:（(\\s、]|$)`,
       'g'
@@ -315,12 +362,20 @@ export function redactLegalText(input: string, options?: RedactOptions): Redacti
       `(?:${roleList})(?:（[^）]{1,10}）)?[：:\\s]+([\\u4e00-\\u9fa5]{2,4}?)(?=于|在|向|将|把|对|与|和|系|为|因|经|未|已|涉嫌|报案|提供|联系|借款|拖欠|承诺|持有|任职|签署|起诉|诉|被|称)`,
       'g'
     );
+    // "原告张三与被告李四签订…": role and name written together, no punctuation between them.
+    const roleNameAdjacentRe = new RegExp(
+      `(?:${roleList})([\\u4e00-\\u9fa5]{2,3}?)(?=与|和|于|向|在|对|就|系|因|将|签订|签署|借款|出具|拖欠|承诺|主张|辩称|共同|作为|称|诉)`,
+      'g'
+    );
     const narrativeSubjRe =
       /(?:^|[，,。；;：:\n\s])([\u4e00-\u9fa5]{2,4}?)(?=(?:于(?:\d{2,4}年|\d{1,2}月|当日|次日)|在\d{4}年\d{1,2}月|(?:向|与|委托|雇佣)[\u4e00-\u9fa5]{2,4}(?:借款|出借|转账|汇款|支付|购买|签订|签署|交付)|借款\d|拖欠\d|出具《?借条))/g;
     const narrativeObjRe =
       /(?:向|由|与|给)([\u4e00-\u9fa5]{2,3})(?=(?:借款|出借|转账|汇款|支付\d|出具《?借条|名下账户))/g;
 
-    const tryRegisterName = (name: string | undefined) => {
+    const tryRegisterName = (raw: string | undefined) => {
+      // "代理人张示例称：" — keep the reporting verb out of the name.
+      const stripped = raw?.replace(/(?:诉称|辩称|称)$/, '');
+      const name = stripped && stripped.length >= 2 ? stripped : raw;
       if (
         name &&
         !ROLE_STOPWORDS.has(name) &&
@@ -334,6 +389,11 @@ export function redactLegalText(input: string, options?: RedactOptions): Redacti
       tryRegisterName(m[1]);
     }
     for (const m of input.matchAll(roleNameClauseRe)) {
+      tryRegisterName(m[1]);
+    }
+    for (const m of input.matchAll(roleNameAdjacentRe)) {
+      // "原告于同日向…" is a time phrase, not a person surnamed 于.
+      if (/^[于在向与和对就将因]/.test(m[1]) && /[同当次此日月年前后]/.test(m[1].slice(1))) continue;
       tryRegisterName(m[1]);
     }
     for (const m of input.matchAll(narrativeSubjRe)) {
@@ -404,10 +464,15 @@ export function redactLegalText(input: string, options?: RedactOptions): Redacti
       } while (usedPlaceholders.has(placeholder));
       usedPlaceholders.add(placeholder);
     }
-    const parts = working.split(original);
-    const occurrences = parts.length - 1;
+    const replaced = replaceOutsidePlaceholders(
+      working,
+      original,
+      placeholder,
+      mappings.map((m) => m.placeholder)
+    );
+    const occurrences = replaced.count;
     if (occurrences > 0) {
-      working = parts.join(placeholder);
+      working = replaced.text;
       totalReplaced += occurrences;
       const existingIdx = mappingIndexByOriginal.get(original);
       if (existingIdx !== undefined) {
