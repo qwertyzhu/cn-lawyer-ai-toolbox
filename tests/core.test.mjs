@@ -120,12 +120,14 @@ import {
   switchSpcTemplatePreservingDrafts,
 } from '../src/lib/spcDraftStorage.ts';
 import {
+  bookTitle,
   classifyGlobalStatuteQuery,
   normalizeLawName,
   searchStatuteEntries,
   searchStatuteEntriesDetailed,
 } from '../src/lib/statuteSearch.ts';
 import { buildStatuteItemsFromCorpus } from '../src/lib/lawCorpus.ts';
+import { checkCitations } from '../src/lib/citationCheck.ts';
 import { describeAiReadiness } from '../src/lib/pwaUpdate.ts';
 import { toolboxStorage } from '../src/lib/storage.ts';
 import { splitPdfIntoVerifiedVolumes } from '../src/lib/pdfVolumeSplitter.ts';
@@ -2256,9 +2258,74 @@ test('Statute search: review regressions (regulations, split articles, amendment
   assert.equal(old.status, 'amended');
 });
 
+test('AI citation check: verifies, flags and rejects cited articles against the offline corpus', () => {
+  const items = buildStatuteItemsFromCorpus(loadLawCorpus(), '2026-12-10');
+  const text =
+    '根据《民法典》第五百八十五条，以及公司违反了劳动合同法第47条的规定；另见《劳动合同法》第99条、著作权法实施条例第13条、刑法第390条。同法第3条不核对。';
+  const checks = checkCitations(text, items);
+  const byQuery = Object.fromEntries(checks.map((c) => [c.query, c]));
+  assert.equal(byQuery['民法典第五百八十五条']?.state, 'verified');
+  assert.equal(byQuery['劳动合同法第47条']?.state, 'verified');
+  assert.equal(byQuery['劳动合同法第47条'].hit.key, 'law_labor_contract:47');
+  assert.equal(byQuery['劳动合同法第99条']?.state, 'missing_article');
+  assert.equal(byQuery['著作权法实施条例第13条']?.state, 'uncollected');
+  assert.equal(byQuery['刑法第390条']?.state, 'flagged');
+  const more = Object.fromEntries(
+    checkCitations('依据《合同法》第60条，且公司违反旧公司法第20条，另见《中华人民共和国民法典》第509条。', items).map((c) => [c.query, c])
+  );
+  assert.equal(more['合同法第60条']?.state, 'uncollected');
+  assert.equal(more['合同法第60条'].hit, undefined);
+  assert.equal(more['公司法第20条']?.state, 'uncollected');
+  assert.match(more['公司法第20条'].raw, /^旧公司法/);
+  assert.equal(more['中华人民共和国民法典第509条']?.state, 'verified');
+  const dated = checkCitations('《劳动合同法（2012年12月修正）》第57条、《劳动合同法（2013年7月修正）》第57条', items);
+  assert.equal(dated[0]?.state, 'verified');
+  assert.equal(dated[0].hit.docId, 'law_labor_contract');
+  assert.equal(dated[1]?.state, 'uncollected');
+  const yearOnly = checkCitations('《劳动合同法（2013年修正）》第57条、《劳动合同法（2012年修正）》第57条', items);
+  assert.equal(yearOnly[0]?.state, 'flagged');
+  assert.match(yearOnly[0].detail, /2012-12-28/);
+  assert.equal(yearOnly[1]?.state, 'verified');
+  // a bare 司法解释第N条 names no document: it is neither checked nor reported as a missing article
+  assert.equal(checkCitations('待补填一审起诉日期（司法解释第31条）；根据司法解释第31条', items).length, 0);
+  assert.equal(checkCitations('（劳动合同法第47条）', items)[0]?.state, 'verified');
+  const foreign = checkCitations('涉外民事关系法律适用法司法解释（一）第1条', items)[0];
+  assert.equal(foreign?.state, 'uncollected');
+  assert.match(foreign.query, /^涉外民事关系法律适用法司法解释（一）第1条$/);
+  assert.equal(checkCitations('法院认为该法第31条', items).length, 0);
+  const named = checkCitations('参照海商法的司法解释第3条', items)[0];
+  assert.equal(named?.state, 'uncollected');
+  assert.match(named.query, /海商法的司法解释第3条$/);
+  assert.equal(checks.length, 5);
+});
+
 test('2020 amendment document numbers match the SPC decisions', () => {
   const docs = Object.fromEntries(loadLawCorpus().companionDocs.map((d) => [d.id, d]));
   // 法释〔2020〕17号 amended 27 civil interpretations, 〔2020〕19号 amended 18 IP interpretations
   assert.equal(docs.qufensuoyou_2020.docNo, '法释〔2020〕17号');
   assert.equal(docs.jishuhetong_2020.docNo, '法释〔2020〕19号');
+});
+
+test('Nested law titles cite as 《…〈…〉…》 and that form resolves', () => {
+  assert.equal(
+    bookTitle('最高人民法院关于适用《中华人民共和国民事诉讼法》的解释'),
+    '《最高人民法院关于适用〈中华人民共和国民事诉讼法〉的解释》'
+  );
+  assert.equal(bookTitle('民法典'), '《民法典》');
+  const items = buildStatuteItemsFromCorpus(loadLawCorpus(), '2026-12-10');
+  const hit = searchStatuteEntriesDetailed(items, '《最高人民法院关于适用〈中华人民共和国民事诉讼法〉的解释》第1条').hits[0];
+  assert.equal(hit?.key, 'interp_civil_proc_2022:1');
+  const c = checkCitations('依据《最高人民法院关于适用〈中华人民共和国民事诉讼法〉的解释》第90条', items)[0];
+  assert.equal(c?.state, 'verified');
+  assert.equal(c.hit.key, 'interp_civil_proc_2022:90');
+  // keyword search for a quoted nested title still finds articles that quote it with 〈〉
+  assert.deepEqual(
+    searchStatuteEntriesDetailed(items, '废止 适用〈中华人民共和国民事诉讼法〉若干问题的意见').hits.map((h) => h.key),
+    ['interp_civil_proc_2022:550']
+  );
+  // …and ranks every article quoting it by that keyword, not only by the other keywords
+  const quoting = items.filter((x) => x.text.includes('〈中华人民共和国民事诉讼法〉的解释') && x.text.includes('规定'));
+  const ranked = searchStatuteEntriesDetailed(items, '关于适用〈中华人民共和国民事诉讼法〉的解释 规定').hits.map((h) => h.key);
+  assert.ok(quoting.length > 0);
+  for (const q of quoting) assert.ok(ranked.includes(q.key), q.key);
 });

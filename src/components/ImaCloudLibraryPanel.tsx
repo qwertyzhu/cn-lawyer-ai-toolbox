@@ -22,7 +22,8 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { dropSupersededEditions } from '../lib/statuteSearch';
+import { bookTitle, dropSupersededEditions } from '../lib/statuteSearch';
+import { CitationCheckPanel } from './CitationCheckPanel';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { useToolbox } from '../context/ToolboxContext';
 import { AI_LEGAL_DISCLAIMER, OFFLINE_LAW_ARTICLE_COUNT_LABEL } from '../data/legalDataManifest';
@@ -666,7 +667,7 @@ export const ImaCloudLibraryPanel: React.FC<{
             localLaws
               .map(
                 (l, i) =>
-                  `[法条${i + 1}] 《${l.fullLawTitle}》${l.articleLabel}：\n${l.text}${
+                  `[法条${i + 1}] ${bookTitle(l.fullLawTitle)}${l.articleLabel}：\n${l.text}${
                     l.status === 'amended' && l.note ? `\n【注意：${l.note}】` : ''
                   }`
               )
@@ -1127,6 +1128,9 @@ export const ImaCloudLibraryPanel: React.FC<{
               <div className="p-4 sm:p-5 whitespace-pre-wrap text-xs sm:text-[14px] leading-7 text-[#14181F]">
                 {qaAnswer}
               </div>
+              <div className="px-4 sm:px-5 pb-3">
+                <CitationCheckPanel content={qaAnswer} inline />
+              </div>
               <div className="border-t border-[#EFECE5] bg-[#FAF7F0] px-4 py-2 text-[11px] text-[#7A5922]">
                 {AI_LEGAL_DISCLAIMER}
               </div>
@@ -1216,14 +1220,14 @@ export const ImaCloudLibraryPanel: React.FC<{
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-bold text-[#0E223D]">
-                            [法条{idx + 1}] 《{law.fullLawTitle}》{law.articleLabel}
+                            [法条{idx + 1}] {bookTitle(law.fullLawTitle)}{law.articleLabel}
                             {law.summary ? ` 〔${law.summary}〕` : ''}
                           </span>
                           <button
                             type="button"
                             onClick={async () => {
-                              await copyToClipboard(`《${law.fullLawTitle}》${law.articleLabel}：\n${law.text}`);
-                              showToast(`已复制《${law.lawTitle}》${law.articleLabel}`);
+                              await copyToClipboard(`${bookTitle(law.fullLawTitle)}${law.articleLabel}：\n${law.text}`);
+                              showToast(`已复制${bookTitle(law.lawTitle)}${law.articleLabel}`);
                             }}
                             className="flex-none text-[11px] font-semibold text-[#7A5922] hover:underline"
                           >

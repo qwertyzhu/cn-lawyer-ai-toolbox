@@ -126,9 +126,14 @@ function toCnSeries(tok: string): string {
  * Canonical form for comparing law names: drops 《》/spaces/"中华人民共和国", folds 司法解释→解释 and
  * writes series numbers uniformly, so 解释一 / 解释(一) / 解释（1） / 司法解释（一） all become 解释（一）.
  */
+/** Wraps a title in 《》, turning a nested 《X》 into 〈X〉 as citations require. */
+export function bookTitle(title: string): string {
+  return `《${String(title || '').replace(/《/g, '〈').replace(/》/g, '〉')}》`;
+}
+
 export function normalizeLawName(raw: string): string {
   return String(raw || '')
-    .replace(/[《》<>「」『』【】\s·]/g, '')
+    .replace(/[《》〈〉<>「」『』【】\s·]/g, '')
     .replace(/中华人民共和国/g, '')
     .replace(/司法解释/g, '解释')
     .replace(new RegExp(`[(（](${SERIES_TOKEN})[)）]`, 'g'), (_m, n) => `（${toCnSeries(n)}）`)
@@ -270,6 +275,8 @@ function subNo(tok: string | undefined): number {
 
 export function parseStatuteQuery(rawInput: string): ParsedStatuteQuery {
   const cleaned = String(rawInput || '')
+    // 〈〉 only marks a title nested in a title: 《关于适用〈民事诉讼法〉的解释》
+    .replace(/[〈〉]/g, '')
     // keep series numbers glued to their title: 解释（一） → 解释一 (re-canonicalised by normalizeLawName)
     .replace(new RegExp(`[(（](${SERIES_TOKEN})[)）]`, 'g'), '$1')
     // edition markers stay glued too: 商标法（2026修订·2027年1月1日施行） → 商标法2026
@@ -516,7 +523,7 @@ export function searchStatuteEntriesDetailed<T extends SearchableStatuteItem>(
     const undated = month ? scoped.find((x) => !x.promulgatedAt) : undefined;
     if (undated) {
       const [y, mo] = month!.split('-');
-      versionNotice = `离线库所收《${undated.lawTitle}》${undated.breadcrumb.split(' · ')[0] ? `（${undated.breadcrumb.split(' · ')[0]}）` : ''}未记录发布日期，无法核对是否为${y}年${Number(mo)}月的版本，条文序号可能不同；请核对文号或前往官方数据库确认。`;
+      versionNotice = `离线库所收${bookTitle(undated.lawTitle)}${undated.breadcrumb.split(' · ')[0] ? `（${undated.breadcrumb.split(' · ')[0]}）` : ''}未记录发布日期，无法核对是否为${y}年${Number(mo)}月的版本，条文序号可能不同；请核对文号或前往官方数据库确认。`;
     }
     if (heldBackPending) {
       const altName = heldBackPending.aliases?.[0] || heldBackPending.lawTitle;
@@ -526,9 +533,9 @@ export function searchStatuteEntriesDetailed<T extends SearchableStatuteItem>(
       const currentHasArticle = parsed.exactNo === null || scoped.some(sameNo);
       const pendingHasArticle = scopedEntries.some((x) => x.docId === heldBackPending.docId && sameNo(x));
       if (currentHasArticle) {
-        versionNotice = `已显示现行有效文本。《${heldBackPending.lawTitle}》${when}，条文序号可能已调整；如需对照新法，请检索「${altName}${art}」。`;
+        versionNotice = `已显示现行有效文本。${bookTitle(heldBackPending.lawTitle)}${when}，条文序号可能已调整；如需对照新法，请检索「${altName}${art}」。`;
       } else if (pendingHasArticle) {
-        versionNotice = `未找到现行有效文本${art}。《${heldBackPending.lawTitle}》${when}，其中有${art}；如需查看，请检索「${altName}${art}」。`;
+        versionNotice = `未找到现行有效文本${art}。${bookTitle(heldBackPending.lawTitle)}${when}，其中有${art}；如需查看，请检索「${altName}${art}」。`;
       }
     }
   } else {
@@ -566,7 +573,9 @@ export function searchStatuteEntriesDetailed<T extends SearchableStatuteItem>(
   for (const item of pool) {
     if (parsed.exactNo !== null && item.articleNo !== parsed.exactNo) continue;
 
-    const hay = `${item.lawTitle} ${item.fullLawTitle} ${item.articleLabel} 第${item.articleNo}条 ${item.summary || ''} ${item.text}`;
+    const text = item.text.replace(/[〈〉]/g, '');
+    const summary = (item.summary || '').replace(/[〈〉]/g, '');
+    const hay = `${item.lawTitle} ${item.fullLawTitle} ${item.articleLabel} 第${item.articleNo}条 ${summary} ${text}`;
     const allMatch = variants.every(
       (alts, i) => alts.some((kw) => hay.includes(kw)) || matchLawHintAgainstItem(parsed.keywords[i], item)
     );
@@ -574,10 +583,10 @@ export function searchStatuteEntriesDetailed<T extends SearchableStatuteItem>(
 
     let score = 0;
     if (parsed.exactNo !== null && item.articleNo === parsed.exactNo) score += 60;
-    if (item.summary && variants.some((alts) => alts.some((kw) => item.summary!.includes(kw)))) score += 30;
+    if (summary && variants.some((alts) => alts.some((kw) => summary.includes(kw)))) score += 30;
     if (parsed.keywords.some((kw) => item.lawTitle.includes(kw))) score += 25;
     for (const alts of variants) {
-      for (const kw of alts) score += Math.min(item.text.split(kw).length - 1, 5) * 4;
+      for (const kw of alts) score += Math.min(text.split(kw).length - 1, 5) * 4;
     }
     if (item.lawTitle === '民法典') score += 5;
     scored.push({ item, score });
