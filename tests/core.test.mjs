@@ -2257,5 +2257,13 @@ test('AI citation check: verifies, flags and rejects cited articles against the 
   assert.equal(byQuery['劳动合同法第99条']?.state, 'missing_article');
   assert.equal(byQuery['著作权法实施条例第13条']?.state, 'uncollected');
   assert.equal(byQuery['刑法第390条']?.state, 'flagged');
+  const more = Object.fromEntries(
+    checkCitations('依据《合同法》第60条，且公司违反旧公司法第20条，另见《中华人民共和国民法典》第509条。', items).map((c) => [c.query, c])
+  );
+  assert.equal(more['合同法第60条']?.state, 'uncollected');
+  assert.equal(more['合同法第60条'].hit, undefined);
+  assert.equal(more['公司法第20条']?.state, 'uncollected');
+  assert.match(more['公司法第20条'].raw, /^旧公司法/);
+  assert.equal(more['中华人民共和国民法典第509条']?.state, 'verified');
   assert.equal(checks.length, 5);
 });

@@ -39,13 +39,27 @@ export function checkCitations<T extends SearchableStatuteItem>(text: string, it
     }
   }
 
-  const push = (raw: string, law: string, no: string, sub: string | undefined) => {
+  const push = (raw: string, law: string, no: string, sub: string | undefined, oldEdition = false) => {
     const article = `第${no}条${sub ? `之${sub}` : ''}`;
     const query = `${law}${article}`;
     if (seen.has(query) || out.length >= limit) return;
     seen.add(query);
+    if (oldEdition) {
+      out.push({ raw, query, state: 'uncollected', detail: `引用的是修订前的旧版《${law}》，离线库按现行版收录，无法核对，请核实旧版原文` });
+      return;
+    }
     const res = searchStatuteEntriesDetailed(items, query, 1);
     const hit = res.hits[0];
+    // only an exact title/alias match counts: 《合同法》 must not be checked against 劳动合同法
+    if (hit && matchLawHintLevel(res.parsed.lawHint, hit) !== 'exact') {
+      out.push({
+        raw,
+        query,
+        state: 'uncollected',
+        detail: `离线库未收录《${law}》（仅近似匹配到《${hit.lawTitle}》，不作核验），请到国家法律法规数据库核实`,
+      });
+      return;
+    }
     if (hit) {
       const flagged = hit.status === 'pending' || hit.status === 'amended' || hit.status === 'repealed';
       out.push({
@@ -81,13 +95,20 @@ export function checkCitations<T extends SearchableStatuteItem>(text: string, it
     if (name.length < 2 || BACK_REFERENCE_RE.test(name)) continue;
     // "公司违反了劳动合同法" → the longest suffix that is a collected document's title or alias
     let law = '';
+    let prefix = '';
     for (let i = 0; i <= name.length - 2 && !law; i++) {
       const cand = name.slice(i);
-      if (docReps.some((r) => matchLawHintLevel(cand, r) === 'exact')) law = cand;
+      if (docReps.some((r) => matchLawHintLevel(cand, r) === 'exact')) {
+        law = cand;
+        prefix = name.slice(0, i);
+      }
     }
     if (!law) law = name.replace(/^.*[了的在将按是对向由被为]/, '');
     if (law.length < 2) continue;
-    push(m[0].slice(Math.max(0, m[0].indexOf(law))), law, m[2], m[3]);
+    // 旧公司法 / 原合同法 cite a replaced edition, which the current text cannot verify
+    const oldEdition = /[旧原老]$/.test(prefix);
+    const rawStart = m[0].indexOf(law) - (oldEdition ? 1 : 0);
+    push(m[0].slice(Math.max(0, rawStart)), law, m[2], m[3], oldEdition);
   }
   return out;
 }
