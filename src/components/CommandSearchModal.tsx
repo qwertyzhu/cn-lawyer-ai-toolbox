@@ -160,14 +160,16 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({ open, on
 
           {results.lookup && !results.lookup.hits[0] && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900" data-testid="cmdk-statute-missing">
-              {results.lookup.uncollectedLawNotice || '离线库中没有找到这一条，请核对条号或到国家法律法规数据库查询。'}
+              {results.lookup.uncollectedLawNotice ||
+                results.lookup.versionNotice ||
+                '离线库中没有找到这一条，请核对条号或到国家法律法规数据库查询。'}
               {results.lookup.suggestions.length > 0 && (
                 <div className="mt-1.5 flex flex-wrap gap-1">
                   {results.lookup.suggestions.slice(0, 4).map((name) => (
                     <button
                       key={name}
                       type="button"
-                      onClick={() => setQ(name)}
+                      onClick={() => setQ(`${name}${q.match(/第[^第]*条.*$/)?.[0] || ''}`)}
                       className="rounded-full border border-amber-300 bg-white px-2 py-0.5 text-[11px] text-amber-900 hover:border-amber-500"
                     >
                       {name}

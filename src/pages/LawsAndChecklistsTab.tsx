@@ -905,7 +905,7 @@ const CorpusCatalog: React.FC<{ corpus: LawsCorpusPayload }> = ({ corpus }) => {
               rel="noreferrer"
               className="flex-none text-[#9A773E] hover:underline"
             >
-              原文
+              {r.url === FLK_HOME ? '查数据库' : '原文'}
             </a>
           </li>
         ))}
