@@ -228,6 +228,8 @@ function enrich(corpus) {
     }
   }
   for (const a of corpus.civilArticles) {
+    // "…"-cut prefixes of the article text are not summaries; the card already shows the full text
+    if (a.summary && /…$/.test(a.summary) && a.text.startsWith(a.summary.slice(0, -1))) delete a.summary;
     if (Array.isArray(a.interpRefs)) {
       a.interpRefs = a.interpRefs.filter((r) => (r.docTitle || '').trim() || (r.snippet || '').trim());
       if (a.interpRefs.length === 0) delete a.interpRefs;
