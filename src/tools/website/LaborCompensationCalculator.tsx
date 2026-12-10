@@ -114,7 +114,7 @@ export const LaborCompensationCalculator: React.FC = () => {
     const manualProblem = !Number.isFinite(yRaw) || yRaw < 0 || yRaw > MAX_TENURE_YEARS
       ? `整年数请填 0–${MAX_TENURE_YEARS} 之间的数字`
       : !Number.isFinite(mRaw) || mRaw < 0 || mRaw >= 12
-        ? '零头月数请填 0–11 之间的数字（满 12 个月请计入整年数）'
+        ? '零头月数请填 0–11.5 之间的数字（满 12 个月请计入整年数）'
         : '';
     if (manualProblem) {
       return { valid: false, hasDateConflict: false, warningText: manualProblem, fullYears: 0, remMonths: 0, remDays: 0, nMonths: 0 };
@@ -379,7 +379,7 @@ export const LaborCompensationCalculator: React.FC = () => {
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[11px] text-slate-500">零头月数（0–11）</span>
+                      <span className="text-[11px] text-slate-500">零头月数（0–11.5）</span>
                       <input
                         type="number"
                         min={0}
