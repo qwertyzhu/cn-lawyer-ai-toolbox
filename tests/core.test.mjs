@@ -2356,4 +2356,9 @@ test('Nested law titles cite as 《…〈…〉…》 and that form resolves', (
     searchStatuteEntriesDetailed(items, '废止 适用〈中华人民共和国民事诉讼法〉若干问题的意见').hits.map((h) => h.key),
     ['interp_civil_proc_2022:550']
   );
+  // …and ranks every article quoting it by that keyword, not only by the other keywords
+  const quoting = items.filter((x) => x.text.includes('〈中华人民共和国民事诉讼法〉的解释') && x.text.includes('规定'));
+  const ranked = searchStatuteEntriesDetailed(items, '关于适用〈中华人民共和国民事诉讼法〉的解释 规定').hits.map((h) => h.key);
+  assert.ok(quoting.length > 0);
+  for (const q of quoting) assert.ok(ranked.includes(q.key), q.key);
 });

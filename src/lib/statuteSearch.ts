@@ -573,10 +573,9 @@ export function searchStatuteEntriesDetailed<T extends SearchableStatuteItem>(
   for (const item of pool) {
     if (parsed.exactNo !== null && item.articleNo !== parsed.exactNo) continue;
 
-    const hay = `${item.lawTitle} ${item.fullLawTitle} ${item.articleLabel} 第${item.articleNo}条 ${item.summary || ''} ${item.text}`.replace(
-      /[〈〉]/g,
-      ''
-    );
+    const text = item.text.replace(/[〈〉]/g, '');
+    const summary = (item.summary || '').replace(/[〈〉]/g, '');
+    const hay = `${item.lawTitle} ${item.fullLawTitle} ${item.articleLabel} 第${item.articleNo}条 ${summary} ${text}`;
     const allMatch = variants.every(
       (alts, i) => alts.some((kw) => hay.includes(kw)) || matchLawHintAgainstItem(parsed.keywords[i], item)
     );
@@ -584,10 +583,10 @@ export function searchStatuteEntriesDetailed<T extends SearchableStatuteItem>(
 
     let score = 0;
     if (parsed.exactNo !== null && item.articleNo === parsed.exactNo) score += 60;
-    if (item.summary && variants.some((alts) => alts.some((kw) => item.summary!.includes(kw)))) score += 30;
+    if (summary && variants.some((alts) => alts.some((kw) => summary.includes(kw)))) score += 30;
     if (parsed.keywords.some((kw) => item.lawTitle.includes(kw))) score += 25;
     for (const alts of variants) {
-      for (const kw of alts) score += Math.min(item.text.split(kw).length - 1, 5) * 4;
+      for (const kw of alts) score += Math.min(text.split(kw).length - 1, 5) * 4;
     }
     if (item.lawTitle === '民法典') score += 5;
     scored.push({ item, score });
