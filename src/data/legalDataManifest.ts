@@ -22,6 +22,11 @@ export const LPR_VERIFIED_THROUGH = '2026-11-20';
 export const LPR_START_DATE = '2019-08-20';
 export const LPR_STALE_THRESHOLD_DAYS = 35;
 
+/** Keep in sync with public/data/laws-offline.json (asserted by tests/core.test.mjs). */
+export const OFFLINE_LAW_ARTICLE_COUNT = 7626;
+export const OFFLINE_LAW_DOC_COUNT = 77;
+export const OFFLINE_LAW_ARTICLE_COUNT_LABEL = OFFLINE_LAW_ARTICLE_COUNT.toLocaleString('en-US');
+
 export const LEGAL_DATA_MANIFEST: Record<string, LegalDatasetMeta> = {
   lprHistory: {
     id: 'lpr-history',
@@ -42,7 +47,7 @@ export const LEGAL_DATA_MANIFEST: Record<string, LegalDatasetMeta> = {
   lawsOffline: {
     id: 'laws-offline',
     name: '离线核心法典与司法解释语料库',
-    asOf: '2026-11-24',
+    asOf: '2026-12-10',
     source: '国家法律法规数据库 / 最高人民法院司法解释公开文本',
     nextReviewDate: '2027-01-01',
   },

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Download, Share, Smartphone, X } from 'lucide-react';
+import { OFFLINE_LAW_ARTICLE_COUNT_LABEL } from '../data/legalDataManifest';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -66,7 +67,7 @@ export const InstallPwaSheet: React.FC<InstallPwaSheetProps> = ({ open, onClose 
             <strong>① 12 项随身办案工具直接用</strong>：要素式起诉状（手动填表与导出 Word 本地离线，AI 转写/多轮改表按需联网）、诉讼费、LPR 利息、律师费报价单及 50MB 证据 PDF 拆分核心均在设备本地运行。
           </div>
           <div>
-            <strong>② 查法条与 4.48 万份案例库</strong>：顶部搜索条输条号秒查 4,111 条离线法典；进「法典清单 → IMA 案例法规库」可手机直读 PDF 正文、带出处 AI 问答，或一键直达腾讯 IMA 官方免费语义问答。
+            <strong>② 查法条与 4.48 万份案例库</strong>：顶部搜索条输条号秒查 {OFFLINE_LAW_ARTICLE_COUNT_LABEL} 条离线法典；进「法典清单 → IMA 案例法规库」可手机直读 PDF 正文、带出处 AI 问答，或一键直达腾讯 IMA 官方免费语义问答。
           </div>
           <div>
             <strong>③ 按需填个人 API Key</strong>：在底部「我的配置」填入个人 DeepSeek / 阿里云百炼 / Kimi 等密钥，仅存在自己设备本地（绝不与他人混用），即可解锁全部 AI 合同审校、要素诉状转写与 Word 导出。

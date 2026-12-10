@@ -9,10 +9,51 @@ const OPTIONAL_SOURCE = process.env.LAWS_CORPUS_SOURCE || '';
 
 fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
 
+/** Structural checks so a stale or broken corpus fails the build instead of shipping silently. */
+function validateCorpus(c) {
+  const errors = [];
+  const civil = c.civilArticles || [];
+  if (civil.length !== 1260) errors.push(`civilArticles: expected 1260, got ${civil.length}`);
+  civil.forEach((a, i) => {
+    if (a.no !== i + 1) errors.push(`civil article ${i + 1} out of order (${a.no})`);
+    if (!String(a.text || '').trim()) errors.push(`civil article ${a.no} has no text`);
+  });
+  let total = civil.length;
+  const ids = new Set();
+  const today = new Date().toISOString().slice(0, 10);
+  for (const d of c.companionDocs || []) {
+    if (ids.has(d.id)) errors.push(`duplicate doc id ${d.id}`);
+    ids.add(d.id);
+    if (!['current', 'pending', 'amended', 'repealed'].includes(d.status)) errors.push(`${d.id}: bad status ${d.status}`);
+    if (d.status === 'current' && d.effectiveFrom && d.effectiveFrom > today) {
+      errors.push(`${d.id}: marked current but only effective from ${d.effectiveFrom}`);
+    }
+    const seen = new Set();
+    for (const it of d.items || []) {
+      const k = `${it.no}-${it.sub || 0}`;
+      if (seen.has(k)) errors.push(`${d.id}: duplicate ${it.label}`);
+      seen.add(k);
+      if (!String(it.text || '').trim()) errors.push(`${d.id} ${it.label}: empty text`);
+    }
+    total += (d.items || []).length;
+  }
+  if (c.totalArticles !== total) errors.push(`totalArticles ${c.totalArticles} != counted ${total}`);
+  if (c.docCount !== ids.size) errors.push(`docCount ${c.docCount} != ${ids.size}`);
+  return errors;
+}
+
 if (!OPTIONAL_SOURCE || !fs.existsSync(OPTIONAL_SOURCE)) {
   if (fs.existsSync(OUT_FILE)) {
     const sizeKb = (fs.statSync(OUT_FILE).size / 1024).toFixed(1);
-    console.log(`[build-laws-data] Using bundled public/data/laws-offline.json (${sizeKb} KB)`);
+    const corpus = JSON.parse(fs.readFileSync(OUT_FILE, 'utf8'));
+    const errors = validateCorpus(corpus);
+    if (errors.length) {
+      console.error(`[build-laws-data] Bundled corpus failed validation:\n  ${errors.slice(0, 20).join('\n  ')}`);
+      process.exit(1);
+    }
+    console.log(
+      `[build-laws-data] Using bundled public/data/laws-offline.json (${sizeKb} KB, ${corpus.docCount} docs, ${corpus.totalArticles} articles, data as of ${corpus.dataAsOf || corpus.generatedAt})`
+    );
     process.exit(0);
   }
   console.error('[build-laws-data] Missing public/data/laws-offline.json.');

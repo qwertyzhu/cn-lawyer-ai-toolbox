@@ -16,68 +16,38 @@ import {
 import { ImaCloudLibraryPanel } from '../components/ImaCloudLibraryPanel';
 import { useToolbox } from '../context/ToolboxContext';
 import { PRACTICE_CHECKLISTS } from '../data/checklists';
-import { LEGAL_DATA_MANIFEST } from '../data/legalDataManifest';
+import { LEGAL_DATA_MANIFEST, OFFLINE_LAW_ARTICLE_COUNT } from '../data/legalDataManifest';
 import { copyToClipboard } from '../lib/clipboard';
 import { searchStatuteEntriesDetailed } from '../lib/statuteSearch';
+import {
+  buildStatuteItemsFromCorpus,
+  FLK_HOME,
+  lawStatusLabel,
+  type LawsCorpusPayload,
+  type UnifiedLawHit,
+} from '../lib/lawCorpus';
 import type { ChecklistInstance } from '../types/toolbox';
 
-interface CivilArticleItem {
-  no: number;
-  label: string;
-  book: string;
-  chapter: string;
-  section: string;
-  summary: string;
-  text: string;
-  proviso: boolean;
-  defaultRule: boolean;
-  litTips: string[];
-  nonLitTips: string[];
-  interpRefs: { docTitle: string; label: string; snippet: string }[];
-}
+type ScopeFilter =
+  | 'all'
+  | 'civil'
+  | 'labor'
+  | 'company'
+  | 'ip'
+  | 'procedure'
+  | 'criminal'
+  | 'admin'
+  | 'interp'
+  | 'starred';
 
-interface CompanionDocItem {
-  id: string;
-  kind: string;
-  shortTitle: string;
-  fullTitle: string;
-  docNo: string;
-  count: number;
-  items: {
-    no: number;
-    label: string;
-    section: string;
-    text: string;
-    linkedCivil: number[];
-  }[];
-}
-
-interface LawsCorpusPayload {
-  dataAsOf?: string;
-  builtAt?: string;
-  generatedAt?: string;
-  civilCount: number;
-  docCount: number;
-  totalArticles: number;
-  civilArticles: CivilArticleItem[];
-  companionDocs: CompanionDocItem[];
-}
-
-interface UnifiedLawHit {
-  key: string;
-  lawTitle: string;
-  fullLawTitle: string;
-  articleNo: number;
-  articleLabel: string;
-  breadcrumb: string;
-  summary?: string;
-  text: string;
-  litTips?: string[];
-  nonLitTips?: string[];
-  interpRefs?: { docTitle: string; label: string; snippet: string }[];
-}
-
-type ScopeFilter = 'all' | 'civil' | 'ip' | 'procedure' | 'company' | 'interp' | 'starred';
+const SCOPE_PATTERNS: Partial<Record<ScopeFilter, RegExp>> = {
+  labor: /劳动|社会保险|工伤/,
+  company: /公司法|合伙企业|企业破产|证券|票据|保险法/,
+  ip: /著作权|商标|专利|反不正当竞争|知识产权|网络侵害|人脸识别|个人信息|电子商务/,
+  procedure: /民事诉讼|证据|仲裁法|执行|保全|查封|追加当事人|诉讼费用/,
+  criminal: /刑法|刑事诉讼/,
+  admin: /行政/,
+};
 
 let cachedCorpus: LawsCorpusPayload | null = null;
 
@@ -158,67 +128,23 @@ export const LawsAndChecklistsTab: React.FC = () => {
     };
   }, [reloadNonce]);
 
-  const allEntries = useMemo<UnifiedLawHit[]>(() => {
-    if (!corpus) return [];
-    const list: UnifiedLawHit[] = [];
-
-    const linkedByCivilNo = new Map<number, { docTitle: string; label: string; snippet: string }[]>();
-    for (const doc of corpus.companionDocs) {
-      for (const it of doc.items) {
-        if (Array.isArray(it.linkedCivil) && it.linkedCivil.length > 0) {
-          const cleanSnippet = String(it.text || '').replace(/\s+/g, ' ').trim();
-          const excerpt = cleanSnippet.length > 180 ? `${cleanSnippet.slice(0, 180)}…` : cleanSnippet;
-          for (const civilNo of it.linkedCivil) {
-            const bucket = linkedByCivilNo.get(civilNo) || [];
-            if (bucket.length < 8) {
-              bucket.push({
-                docTitle: doc.shortTitle,
-                label: it.label,
-                snippet: excerpt,
-              });
-              linkedByCivilNo.set(civilNo, bucket);
-            }
-          }
-        }
+  const allEntries = useMemo<UnifiedLawHit[]>(
+    () => (corpus ? buildStatuteItemsFromCorpus(corpus) : []),
+    [corpus]
+  );
+  const totalArticles = corpus?.totalArticles || OFFLINE_LAW_ARTICLE_COUNT;
+  const scopeCounts = useMemo(() => {
+    const counts: Partial<Record<ScopeFilter, number>> = { civil: 0, interp: 0 };
+    for (const e of allEntries) {
+      if (e.status === 'pending') continue;
+      if (e.lawTitle === '民法典') counts.civil = (counts.civil || 0) + 1;
+      else if (/解释|规定/.test(e.fullLawTitle)) counts.interp = (counts.interp || 0) + 1;
+      for (const [id, re] of Object.entries(SCOPE_PATTERNS)) {
+        if (re!.test(e.fullLawTitle)) counts[id as ScopeFilter] = (counts[id as ScopeFilter] || 0) + 1;
       }
     }
-
-    for (const a of corpus.civilArticles) {
-      const validRawRefs = Array.isArray(a.interpRefs)
-        ? a.interpRefs.filter((r) => (r.docTitle || '').trim() || (r.snippet || '').trim())
-        : [];
-      const resolvedRefs =
-        validRawRefs.length > 0 ? validRawRefs : linkedByCivilNo.get(a.no) || [];
-      list.push({
-        key: `civil:${a.no}`,
-        lawTitle: '民法典',
-        fullLawTitle: '中华人民共和国民法典',
-        articleNo: a.no,
-        articleLabel: a.label,
-        breadcrumb: [a.book, a.chapter].filter(Boolean).join(' · '),
-        summary: a.summary,
-        text: a.text,
-        litTips: a.litTips,
-        nonLitTips: a.nonLitTips,
-        interpRefs: resolvedRefs,
-      });
-    }
-
-    for (const doc of corpus.companionDocs) {
-      for (const it of doc.items) {
-        list.push({
-          key: `${doc.id}:${it.no}`,
-          lawTitle: doc.shortTitle,
-          fullLawTitle: doc.fullTitle || doc.shortTitle,
-          articleNo: it.no,
-          articleLabel: it.label,
-          breadcrumb: [doc.docNo, it.section].filter(Boolean).join(' · '),
-          text: it.text,
-        });
-      }
-    }
-    return list;
-  }, [corpus]);
+    return counts;
+  }, [allEntries]);
 
   const statuteSearchResult = useMemo(() => {
     const q = query.trim();
@@ -226,28 +152,20 @@ export const LawsAndChecklistsTab: React.FC = () => {
     const matchScope = (item: UnifiedLawHit): boolean => {
       if (scope === 'starred') return starredLaws.includes(item.key);
       if (scope === 'civil') return item.lawTitle === '民法典';
-      if (scope === 'ip') {
-        return /著作权|商标|反不正当竞争|知识产权|网络侵害|人脸识别|个人信息|电子商务/.test(
-          item.lawTitle
-        );
-      }
-      if (scope === 'procedure') {
-        return /民事诉讼|证据|仲裁/.test(item.lawTitle);
-      }
-      if (scope === 'company') {
-        return /公司法|合伙企业|企业破产/.test(item.lawTitle);
-      }
       if (scope === 'interp') {
-        return /解释|规定/.test(item.lawTitle) && item.lawTitle !== '民法典';
+        return /解释|规定/.test(item.fullLawTitle) && item.lawTitle !== '民法典';
       }
+      const re = SCOPE_PATTERNS[scope];
+      if (re) return re.test(item.fullLawTitle);
       return true;
     };
 
     const scoped = allEntries.filter(matchScope);
 
+    const blank = { uncollectedLawNotice: '', clauseNotice: '', versionNotice: '', suggestions: [] as string[] };
     if (!q) {
       if (scope === 'starred') {
-        return { hits: scoped, uncollectedLawNotice: '', clauseNotice: '' };
+        return { hits: scoped, ...blank };
       }
       const hotKeys = new Set([
         'civil:585',
@@ -259,21 +177,18 @@ export const LawsAndChecklistsTab: React.FC = () => {
         'civil:203',
         'law_copyright_2020:10',
         'law_copyright_2020:54',
+        'law_labor_contract:39',
+        'law_labor_contract:47',
+        'law_labor_contract:87',
       ]);
       const hot = scoped.filter((x) => hotKeys.has(x.key));
       return {
-        hits: hot.length > 0 ? hot : scoped.slice(0, 30),
-        uncollectedLawNotice: '',
-        clauseNotice: '',
+        hits: hot.length > 0 ? hot : scoped.filter((x) => x.status !== 'pending').slice(0, 30),
+        ...blank,
       };
     }
 
-    const detailed = searchStatuteEntriesDetailed(scoped, q, 50);
-    return {
-      hits: detailed.hits,
-      uncollectedLawNotice: detailed.uncollectedLawNotice,
-      clauseNotice: detailed.clauseNotice,
-    };
+    return searchStatuteEntriesDetailed(scoped, q, 50);
   }, [allEntries, query, scope, starredLaws]);
   const filteredStatutes = statuteSearchResult.hits;
 
@@ -359,8 +274,11 @@ export const LawsAndChecklistsTab: React.FC = () => {
   const copyCitation = async (hit: UnifiedLawHit, withVerificationMeta = false) => {
     const asOf = corpus?.dataAsOf || LEGAL_DATA_MANIFEST.lawsOffline.asOf;
     const docNoPrefix = hit.breadcrumb ? `（${hit.breadcrumb}）` : '';
+    const statusNote = hit.status && hit.status !== 'current' ? `【${lawStatusLabel(hit.status, hit.effectiveFrom)}】` : '';
+    const citeTitle =
+      hit.lawTitle.startsWith(hit.fullLawTitle) && hit.lawTitle.length > hit.fullLawTitle.length ? hit.lawTitle : hit.fullLawTitle;
     const full = withVerificationMeta
-      ? `《${hit.fullLawTitle}》${hit.articleLabel}${docNoPrefix}：\n${hit.text}\n—— 离线语料核验截至 ${asOf}，正式提交前请核对国家法律法规数据库 https://flk.npc.gov.cn 现行有效文本`
+      ? `《${citeTitle}》${statusNote}${hit.articleLabel}${docNoPrefix}：\n${hit.text}\n${hit.status === 'amended' && hit.note ? `【注意】${hit.note}\n` : ''}—— 离线语料核验截至 ${asOf}，正式提交前请核对国家法律法规数据库 ${hit.sourceUrl || FLK_HOME} 现行有效文本`
       : `《${hit.fullLawTitle}》${hit.articleLabel}：\n${hit.text}`;
     await copyToClipboard(full);
     setCopiedKey(withVerificationMeta ? `${hit.key}:meta` : hit.key);
@@ -386,7 +304,7 @@ export const LawsAndChecklistsTab: React.FC = () => {
           }`}
         >
           <BookOpen className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#D1B27A] flex-none" />
-          <span className="whitespace-nowrap">离线法规(4111)</span>
+          <span className="whitespace-nowrap">离线法规({totalArticles})</span>
         </button>
         <button
           type="button"
@@ -437,7 +355,8 @@ export const LawsAndChecklistsTab: React.FC = () => {
                 </span>
               </div>
               <p className="text-[11px] leading-4 text-slate-500">
-                内置 4,111 条：民法典 · 民诉法 · 公司法 · 著作权法 · 25 部核心司法解释（断网可用）
+                内置 {totalArticles.toLocaleString('en-US')} 条 · {(corpus?.docCount || 0) + 1}{' '}
+                部：民法典 · 劳动 · 公司商事 · 知产 · 民刑行诉讼与执行 · 核心司法解释（断网可用）
               </p>
             </div>
 
@@ -455,12 +374,15 @@ export const LawsAndChecklistsTab: React.FC = () => {
             <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
               {(
                 [
-                  ['all', '全部法规 (4111条)'],
-                  ['civil', '民法典 (1260条)'],
-                  ['ip', '著作权/商标/反法/知产证据'],
-                  ['procedure', '民诉法/民诉解释/证据/仲裁'],
-                  ['company', '新公司法/合伙/破产'],
-                  ['interp', '25部民商事核心司法解释'],
+                  ['all', `全部法规 (${totalArticles}条)`],
+                  ['civil', `民法典 (${scopeCounts.civil || 0}条)`],
+                  ['labor', `劳动社保 (${scopeCounts.labor || 0})`],
+                  ['company', `公司商事 (${scopeCounts.company || 0})`],
+                  ['ip', `知产/数据 (${scopeCounts.ip || 0})`],
+                  ['procedure', `民诉/仲裁/执行 (${scopeCounts.procedure || 0})`],
+                  ['criminal', `刑事 (${scopeCounts.criminal || 0})`],
+                  ['admin', `行政 (${scopeCounts.admin || 0})`],
+                  ['interp', `司法解释 (${scopeCounts.interp || 0})`],
                   ['starred', `⭐ 常看法条收藏 (${starredLaws.length})`],
                 ] as const
               ).map(([id, label]) => (
@@ -489,6 +411,7 @@ export const LawsAndChecklistsTab: React.FC = () => {
                 ['1195', '避风港通知删除(1195)'],
                 ['信息网络传播权', '信息网络传播权'],
                 ['法定赔偿', '知产法定赔偿'],
+                ['劳动合同法第47条', '经济补偿(劳合47)'],
               ].map(([qVal, label]) => (
                 <button
                   key={qVal}
@@ -506,6 +429,12 @@ export const LawsAndChecklistsTab: React.FC = () => {
           </div>
 
           {/* Results List */}
+          {statuteSearchResult.versionNotice && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+              <strong>版本提示：</strong>
+              {statuteSearchResult.versionNotice}
+            </div>
+          )}
           {statuteSearchResult.clauseNotice && (
             <div className="rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-950">
               <strong>款项定位提示：</strong>
@@ -532,6 +461,25 @@ export const LawsAndChecklistsTab: React.FC = () => {
                 未以母法静默替代 · 离线库未收录该单行法/司法解释
               </div>
               <p className="leading-6">{statuteSearchResult.uncollectedLawNotice}</p>
+              {statuteSearchResult.suggestions.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span>已收录的相近法规：</span>
+                  {statuteSearchResult.suggestions.map((title) => (
+                    <button
+                      key={title}
+                      type="button"
+                      onClick={() => {
+                        const art = query.match(/第\s*([0-9]{1,4}|[零〇一二两三四五六七八九十百千]{1,10})\s*条/);
+                        setScope('all');
+                        setQuery(art ? `${title}${art[0]}` : title);
+                      }}
+                      className="rounded border border-amber-300 bg-white px-2 py-0.5 font-medium text-amber-950 hover:bg-amber-100"
+                    >
+                      {title}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -552,7 +500,20 @@ export const LawsAndChecklistsTab: React.FC = () => {
             </div>
           ) : filteredStatutes.length === 0 ? (
             <div className="rounded-lg border border-[#DED8CC] bg-white py-10 text-center text-xs text-slate-500">
-              内置语料库已就绪，但未匹配到“{query.trim()}”，请尝试切换上方分类范围或精简关键词。
+              内置语料库已就绪，但未匹配到“{query.trim()}”
+              {scope !== 'all' ? '（当前仅在所选分类内检索）' : ''}，请尝试
+              {scope !== 'all' ? (
+                <button
+                  type="button"
+                  onClick={() => setScope('all')}
+                  className="mx-1 font-semibold text-[#0E223D] underline"
+                >
+                  切换到全部法规
+                </button>
+              ) : (
+                '换用条文原文中的措辞或'
+              )}
+              精简关键词。
             </div>
           ) : (
             <div className="space-y-3">
@@ -575,6 +536,11 @@ export const LawsAndChecklistsTab: React.FC = () => {
                           <span className="rounded bg-[#0E223D] px-2 py-0.5 text-[11px] font-semibold text-[#D1B27A]">
                             {hit.lawTitle}
                           </span>
+                          {hit.status && hit.status !== 'current' && (
+                            <span className="rounded border border-amber-400 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                              {lawStatusLabel(hit.status, hit.effectiveFrom)}
+                            </span>
+                          )}
                           <span className="font-display text-base font-bold text-[#11151C]">
                             {hit.articleLabel}
                           </span>
@@ -587,8 +553,11 @@ export const LawsAndChecklistsTab: React.FC = () => {
                         {hit.breadcrumb && (
                           <div className="mt-1 text-[11px] text-slate-400">
                             {hit.breadcrumb} ·{' '}
+                            {hit.status !== 'pending' && hit.effectiveFrom && hit.lawTitle !== '民法典' && (
+                              <>{lawStatusLabel(hit.status, hit.effectiveFrom)} · </>
+                            )}
                             <a
-                              href="https://flk.npc.gov.cn/"
+                              href={hit.sourceUrl || FLK_HOME}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="underline hover:text-[#0E223D]"
@@ -653,6 +622,12 @@ export const LawsAndChecklistsTab: React.FC = () => {
                         </button>
                       </div>
                     </div>
+
+                    {hit.note && (
+                      <p className="mt-2 rounded border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-[11px] leading-5 text-amber-950">
+                        {hit.note}
+                      </p>
+                    )}
 
                     <p className="mt-3 whitespace-pre-line text-xs sm:text-[14px] leading-7 text-[#1B212B]">
                       {hit.text}
