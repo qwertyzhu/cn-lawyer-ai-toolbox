@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { checkCitations, splitBookCitations } from '../lib/citationCheck';
 import { buildStatuteItemsFromCorpus, getCachedLawCorpus, loadLawCorpus } from '../lib/lawCorpus';
 
@@ -10,6 +10,7 @@ type Shown = { query: string; title: string; body: string };
  */
 export const CitedText: React.FC<{ text: string }> = ({ text }) => {
   const [shown, setShown] = useState<Shown | null>(null);
+  useEffect(() => setShown(null), [text]);
 
   const toggle = async (query: string, raw: string) => {
     if (shown?.query === query) return setShown(null);
