@@ -329,6 +329,8 @@ export const MeetingScratchpadTool: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                if (!window.confirm(`确定删除速记「${current.title || '未命名'}」吗？删除后无法恢复。`)) return;
+                setRunning(false);
                 const remain = scratchpads.filter((x) => x.id !== current.id);
                 setScratchpads(remain);
                 setActiveId(remain[0].id);
