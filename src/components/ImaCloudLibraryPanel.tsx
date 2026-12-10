@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { dropSupersededEditions } from '../lib/statuteSearch';
+import { CitationCheckPanel } from './CitationCheckPanel';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { useToolbox } from '../context/ToolboxContext';
 import { AI_LEGAL_DISCLAIMER, OFFLINE_LAW_ARTICLE_COUNT_LABEL } from '../data/legalDataManifest';
@@ -1126,6 +1127,9 @@ export const ImaCloudLibraryPanel: React.FC<{
 
               <div className="p-4 sm:p-5 whitespace-pre-wrap text-xs sm:text-[14px] leading-7 text-[#14181F]">
                 {qaAnswer}
+              </div>
+              <div className="px-4 sm:px-5 pb-3">
+                <CitationCheckPanel content={qaAnswer} />
               </div>
               <div className="border-t border-[#EFECE5] bg-[#FAF7F0] px-4 py-2 text-[11px] text-[#7A5922]">
                 {AI_LEGAL_DISCLAIMER}
