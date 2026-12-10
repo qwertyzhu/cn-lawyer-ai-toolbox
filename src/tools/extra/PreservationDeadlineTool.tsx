@@ -243,7 +243,7 @@ export const PreservationDeadlineTool: React.FC = () => {
           title: `${item.title}（届满日）`,
           dueDate: item.dueDate,
           description: `案件：${item.caseName}\n起始日：${item.startDate}\n备注与核验说明：${item.notes}`,
-          alarmDaysBefore: [7, 3, 1],
+          alarmDaysBefore: [30, 7, 3, 1],
           uid: `${item.id}-due`,
         },
       ],
