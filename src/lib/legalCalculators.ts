@@ -159,7 +159,7 @@ export function calculateLaborSeveranceTenure(
   }
 
   const tenureLimit = addMonthsLegalYmd(startYmd, MAX_TENURE_YEARS * 12, false);
-  if (tenureLimit && tenureLimit <= endYmd) {
+  if (tenureLimit && tenureLimit < endYmd) {
     return {
       valid: false,
       hasDateConflict: false,

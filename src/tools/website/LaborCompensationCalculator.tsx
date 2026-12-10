@@ -113,9 +113,11 @@ export const LaborCompensationCalculator: React.FC = () => {
     const mRaw = Number(manualMonths || 0);
     const manualProblem = !Number.isFinite(yRaw) || yRaw < 0 || yRaw > MAX_TENURE_YEARS
       ? `整年数请填 0–${MAX_TENURE_YEARS} 之间的数字`
-      : !Number.isFinite(mRaw) || mRaw < 0 || mRaw >= 12
+      : !Number.isFinite(mRaw) || mRaw < 0 || mRaw > 11.5
         ? '零头月数请填 0–11.5 之间的数字（满 12 个月请计入整年数）'
-        : '';
+        : yRaw * 12 + mRaw > MAX_TENURE_YEARS * 12
+          ? `工作年限超过 ${MAX_TENURE_YEARS} 年，请核对`
+          : '';
     if (manualProblem) {
       return { valid: false, hasDateConflict: false, warningText: manualProblem, fullYears: 0, remMonths: 0, remDays: 0, nMonths: 0 };
     }

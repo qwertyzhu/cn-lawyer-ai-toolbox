@@ -1883,7 +1883,9 @@ test('v1.9.1 Adversarial Legal & Isolation Regression Suite (Appraisal 5d, Accou
   const century = calculateLaborSeveranceTenure('1900-01-01', '2026-01-01');
   assert.equal(century.valid, false);
   assert.match(century.warningText, /超过 60 年/);
-  assert.equal(calculateLaborSeveranceTenure('1970-01-01', '2029-12-31').valid, true);
+  assert.equal(calculateLaborSeveranceTenure('1966-01-01', '2026-01-01').valid, true);
+  assert.equal(calculateLaborSeveranceTenure('1966-01-01', '2026-01-01').nMonths, 60);
+  assert.equal(calculateLaborSeveranceTenure('1966-01-01', '2026-01-02').valid, false);
 
   // 6. P1: LPR pre-2019 guard, Art.31 transitional lending cap (2020-01-01 + 2023-09-01 filing), and independent delay base
   const pre2019Blocked = computeLprAndDelayInterest({
