@@ -2617,6 +2617,33 @@ test('Manual flk import: a saved Word file is matched to its list entry and diff
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('Redactor: names written right after a role, landlines, 15-digit IDs, and custom terms that overlap placeholders', () => {
+  const text =
+    '原告张三与被告李四签订合同，被告王五于2023年5月1日向原告借款。委托诉讼代理人赵六，联系电话：010-87654321，（0571）88886666。旧身份证号110101900307123。';
+  const r = redactLegalText(text);
+  for (const leak of ['张三', '李四', '王五', '赵六', '010-87654321', '88886666', '110101900307123']) {
+    assert.ok(!r.redactedText.includes(leak), `leaked ${leak}: ${r.redactedText}`);
+  }
+  assert.equal(restoreRedactedText(r.redactedText, r.mappings), text);
+
+  const plain = redactLegalText('原告诉称，被告未按约定还款。原告与被告于2023年签订借款合同，被告向原告借款。被告辩称其已还款。');
+  assert.equal(plain.mappings.length, 0, JSON.stringify(plain.mappings));
+
+  const custom = redactLegalText('原告张三，公司为某某有限公司', { customTerms: ['公司'] });
+  assert.ok(custom.redactedText.includes('[公司主体A]'), custom.redactedText);
+  assert.equal(restoreRedactedText(custom.redactedText, custom.mappings), '原告张三，公司为某某有限公司');
+
+  const bracketed = redactLegalText('原告张三，[联系电话 13800138000]，[涉密主体 星河项目]', { customTerms: ['星河项目'] });
+  assert.ok(!bracketed.redactedText.includes('13800138000'), bracketed.redactedText);
+  assert.ok(!bracketed.redactedText.includes('星河项目'), bracketed.redactedText);
+
+  const timePhrase = redactLegalText('原告于同日向被告转账。原告于当日提交证据。');
+  assert.equal(timePhrase.mappings.length, 0, JSON.stringify(timePhrase.mappings));
+
+  const said = redactLegalText('委托诉讼代理人张示例称：被告未还款。');
+  assert.deepEqual(said.mappings.map((m) => m.original), ['张示例']);
+});
+
 test('Input checks: PDF page ranges flag bad parts, and reversed interest periods are invalid', () => {
   assert.deepEqual(parsePageRanges('1-3, 5，2', 10), { indices: [0, 1, 2, 4], invalid: [] });
   assert.deepEqual(parsePageRanges('1-3, 12, 5-4, 0, abc', 10), { indices: [0, 1, 2], invalid: ['12', '5-4', '0', 'abc'] });
