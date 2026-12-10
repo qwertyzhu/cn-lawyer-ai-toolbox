@@ -4,10 +4,12 @@ import {
   BookOpen,
   Home,
   Loader2,
+  Moon,
   RefreshCw,
   Search,
   Settings,
   Sparkles,
+  Sun,
   Wifi,
   WifiOff,
   Wrench,
@@ -27,6 +29,7 @@ import { CommandSearchModal } from './components/CommandSearchModal';
 import { InstallPwaSheet } from './components/InstallPwaSheet';
 import { PasscodeLockScreen } from './components/PasscodeLockScreen';
 import { SITE_CONFIG } from './config/siteConfig';
+import { applyTheme, getThemePref, resolveTheme, setThemePref, watchSystemTheme } from './lib/theme';
 import { ToolboxProvider, useToolbox } from './context/ToolboxContext';
 import {
   clearSavedLicense,
@@ -112,6 +115,23 @@ const ToolboxShell: React.FC<{
     }
   }, [justAutoActivatedName, showToast]);
 
+  const [isDark, setIsDark] = useState(() => resolveTheme(getThemePref()) === 'dark');
+  useEffect(() => {
+    applyTheme(getThemePref());
+    return watchSystemTheme(() => {
+      const pref = getThemePref();
+      if (pref === 'system') setIsDark(resolveTheme(pref) === 'dark');
+      return pref;
+    });
+  }, []);
+  const toggleTheme = () => {
+    const next = isDark ? 'light' : 'dark';
+    setThemePref(next);
+    setIsDark(!isDark);
+  };
+  const ThemeIcon = isDark ? Sun : Moon;
+  const themeLabel = isDark ? '切换到浅色模式' : '切换到深色模式';
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -131,16 +151,25 @@ const ToolboxShell: React.FC<{
           <BrandLogo variant="dark-bg" subtitle={SITE_CONFIG.appName} />
         </div>
 
-        <div className="p-3">
+        <div className="p-3 flex items-center gap-2">
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="w-full flex items-center justify-between rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-2 text-xs text-slate-300"
+            className="flex-1 min-w-0 flex items-center justify-between rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-2 text-xs text-slate-300"
           >
             <span className="inline-flex items-center gap-2">
               <Search className="h-3.5 w-3.5 text-[#D1B27A]" /> 秒搜工具 / 输条号…
             </span>
             <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-[#D1B27A]">⌘K</kbd>
+          </button>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={themeLabel}
+            aria-label={themeLabel}
+            className="flex-none rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 p-2 text-[#D1B27A]"
+          >
+            <ThemeIcon className="h-3.5 w-3.5" />
           </button>
         </div>
 
@@ -291,6 +320,14 @@ const ToolboxShell: React.FC<{
                 <Search className="h-3.5 w-3.5 text-[#D1B27A]" />
                 <span>秒搜</span>
               </button>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={themeLabel}
+                className="inline-flex items-center rounded-md border border-white/20 bg-white/10 p-1.5 text-[#D1B27A]"
+              >
+                <ThemeIcon className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
         </header>
@@ -332,6 +369,7 @@ const ToolboxShell: React.FC<{
         {/* Active Tab Viewport */}
         <main className="flex-1 safe-pb lg:pb-8">
           <Suspense fallback={<TabLoadingFallback />}>
+            <div key={activeTab} className="tab-enter">
             {activeTab === 'home' && (
               <HomeTab license={license} onOpenInstallGuide={() => setInstallOpen(true)} />
             )}
@@ -345,6 +383,7 @@ const ToolboxShell: React.FC<{
                 onLicenseChanged={onLicenseChanged}
               />
             )}
+            </div>
           </Suspense>
 
           <footer className="mx-auto max-w-6xl px-4 sm:px-6 pt-4 pb-6 text-center text-[11px] text-slate-400 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">

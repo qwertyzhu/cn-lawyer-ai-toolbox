@@ -279,7 +279,10 @@ export function parseStatuteQuery(rawInput: string): ParsedStatuteQuery {
       (_m, y: string, mo?: string) => (mo ? `${y}年${Number(mo)}月` : y)
     )
     // a title nested in a title stays one name: 关于适用《民事诉讼法》的解释 (but 依据《民法典》第585条 splits)
-    .replace(/(?<=[\u4e00-\u9fa5])《([^《》]+)》(?!\s*第)(?=[\u4e00-\u9fa5])/g, '$1')
+    .replace(
+      /(?<=(?:适用|执行|实施|贯彻))《([^《》]+)》(?=[\u4e00-\u9fa5]*?(?:解释|规定|决定|批复))/g,
+      '$1'
+    )
     .replace(/[《》<>「」『』【】()（）]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
