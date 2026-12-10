@@ -32,6 +32,7 @@ import {
   splitPdfIntoVerifiedVolumes,
   type PdfByteLimitUnit,
   type VerifiedPdfSplitResult,
+  parsePageRanges,
 } from '../../lib/pdfVolumeSplitter';
 
 type PdfTab = 'merge_build' | 'stamp_number' | 'split_extract';
@@ -165,39 +166,6 @@ async function compressImageToJpeg(file: File, preset: QualityPreset): Promise<{
   } finally {
     URL.revokeObjectURL(imgUrl);
   }
-}
-
-/** Parses human page range like "1-3, 5, 8-10" into 0-based indices */
-function parsePageRanges(spec: string, totalPages: number): number[] {
-  const out: number[] = [];
-  const seen = new Set<number>();
-  const parts = spec
-    .replace(/，/g, ',')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  for (const part of parts) {
-    const m = part.match(/^(\d+)\s*-\s*(\d+)$/);
-    if (m) {
-      const start = Math.max(1, Number(m[1]));
-      const end = Math.min(totalPages, Number(m[2]));
-      if (start <= end) {
-        for (let p = start; p <= end; p++) {
-          if (!seen.has(p - 1)) {
-            seen.add(p - 1);
-            out.push(p - 1);
-          }
-        }
-      }
-    } else if (/^\d+$/.test(part)) {
-      const p = Number(part);
-      if (p >= 1 && p <= totalPages && !seen.has(p - 1)) {
-        seen.add(p - 1);
-        out.push(p - 1);
-      }
-    }
-  }
-  return out;
 }
 
 function fmtBytes(bytes: number): string {
@@ -555,7 +523,11 @@ export const EvidencePdfToolkit: React.FC = () => {
       setErrorMsg('请先选择一个 PDF 文件。');
       return;
     }
-    const indices = parsePageRanges(splitRange, splitFile.pages);
+    const { indices, invalid } = parsePageRanges(splitRange, splitFile.pages);
+    if (invalid.length > 0) {
+      setErrorMsg(`以下页码无效或超出 1 至 ${splitFile.pages} 页：${invalid.join('、')}。请改正后再提取，避免漏页。`);
+      return;
+    }
     if (indices.length === 0) {
       setErrorMsg(`页码范围无效，请填写 1 至 ${splitFile.pages} 之间的页码（如 1-3, 5）。`);
       return;
@@ -1154,7 +1126,10 @@ export const EvidencePdfToolkit: React.FC = () => {
                     <input
                       type="text"
                       value={splitRange}
-                      onChange={(e) => setSplitRange(e.target.value)}
+                      onChange={(e) => {
+                        setSplitRange(e.target.value);
+                        setErrorMsg('');
+                      }}
                       placeholder="例如：1-3, 5"
                       className="mt-1.5 w-full rounded-[2px] border border-[#D8D2C6] bg-[#FAF9F6] px-3.5 py-2.5 font-mono text-sm font-bold text-[#11151C]"
                     />
@@ -1166,7 +1141,7 @@ export const EvidencePdfToolkit: React.FC = () => {
                     className="inline-flex min-h-[44px] flex-none items-center justify-center gap-2 rounded-[2px] bg-[#11151C] px-6 py-2.5 text-xs font-semibold text-[#F6F4EF] hover:bg-[#0E223D] disabled:opacity-50"
                   >
                     <Scissors className="h-4 w-4 text-[#D1B27A]" />
-                    <span>提取选中页面并下载（{parsePageRanges(splitRange, splitFile.pages).length} 页）</span>
+                    <span>提取选中页面并下载（{parsePageRanges(splitRange, splitFile.pages).indices.length} 页）</span>
                   </button>
                 </div>
               </div>

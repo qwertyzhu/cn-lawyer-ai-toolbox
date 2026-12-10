@@ -356,7 +356,8 @@ export const InjuryCompensationCalculator: React.FC = () => {
 
   // --- Tab 2: Customizable Personal Injury / Traffic Accident Calculation ---
   const piCalc = useMemo(() => {
-    const age = Math.max(0, Math.min(110, Number(piAge) || 38));
+    const ageInput = piAge.trim() === '' ? NaN : Number(piAge);
+    const age = Number.isFinite(ageInput) ? Math.max(0, Math.min(110, Math.floor(ageInput))) : 38;
     let years = 20;
     if (age >= 75) years = 5;
     else if (age > 60) years = Math.max(5, 20 - (age - 60));
