@@ -2068,7 +2068,7 @@ test('Offline law corpus: integrity, provenance and version status', () => {
     assert.ok(['current', 'pending', 'amended', 'repealed'].includes(doc.status), `${doc.id} status`);
     assert.ok(Array.isArray(doc.aliases) && doc.aliases.length > 0, `${doc.id} needs aliases`);
     assert.equal(doc.count, doc.items.length, `${doc.id} count`);
-    if (doc.sourceUrl) assert.match(doc.sourceUrl, /^https:\/\/flk\.npc\.gov\.cn\//);
+    if (doc.sourceUrl) assert.match(doc.sourceUrl, /^https?:\/\/(flk\.npc|www\.npc|npc|www\.court|ipc\.court|www)\.gov\.cn\//, `${doc.id} source must be an official publisher`);
     if (doc.effectiveFrom) assert.match(doc.effectiveFrom, /^\d{4}-\d{2}-\d{2}$/);
     const seen = new Set();
     for (const it of doc.items) {
@@ -2328,4 +2328,199 @@ test('Nested law titles cite as 《…〈…〉…》 and that form resolves', (
   const ranked = searchStatuteEntriesDetailed(items, '关于适用〈中华人民共和国民事诉讼法〉的解释 规定').hits.map((h) => h.key);
   assert.ok(quoting.length > 0);
   for (const q of quoting) assert.ok(ranked.includes(q.key), q.key);
+});
+
+function corpusLoaderFixture({ corpusBytes, manifestOverride, stored, fail = {} }) {
+  const writes = [];
+  const sha = (b) => crypto.subtle.digest('SHA-256', b).then((d) => Buffer.from(d).toString('hex'));
+  return {
+    writes,
+    deps: {
+      fetch: async (url) => {
+        if (url.endsWith('laws-manifest.json')) {
+          if (fail.manifest) throw new TypeError('offline');
+          const sha256 = await sha(corpusBytes);
+          const c = JSON.parse(Buffer.from(corpusBytes).toString('utf8'));
+          return new Response(
+            JSON.stringify({ schema: 1, dataAsOf: c.dataAsOf, sha256, bytes: corpusBytes.byteLength, docCount: c.docCount, totalArticles: c.totalArticles, ...manifestOverride })
+          );
+        }
+        if (fail.corpus) throw new TypeError('network down');
+        const body = fail.tamper ? Buffer.from(Buffer.from(corpusBytes).toString('utf8').replace('"text":"', '"text":"X')) : corpusBytes;
+        return new Response(body);
+      },
+      sha256: sha,
+      readVerified: async () => stored || null,
+      writeVerified: async (s) => writes.push(s),
+    },
+    sha,
+  };
+}
+
+test('Corpus update: verified download is used and kept as the fallback copy', async () => {
+  const { loadVerifiedCorpus } = await import('../src/lib/corpusUpdate.ts');
+  const bytes = new Uint8Array(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public/data/laws-offline.json'))).buffer;
+  const fx = corpusLoaderFixture({ corpusBytes: bytes });
+  const r = await loadVerifiedCorpus('/', fx.deps);
+  assert.equal(r.source, 'latest');
+  assert.equal(r.corpus.companionDocs.length, loadLawCorpus().companionDocs.length);
+  assert.equal(fx.writes.length, 1);
+  assert.equal(fx.writes[0].sha256, await fx.sha(bytes));
+});
+
+test('Corpus update: a tampered or unreachable new corpus keeps the last verified copy', async () => {
+  const { loadVerifiedCorpus } = await import('../src/lib/corpusUpdate.ts');
+  const oldBytes = new Uint8Array(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public/data/laws-offline.json'))).buffer;
+  const oldSha = await crypto.subtle.digest('SHA-256', oldBytes).then((d) => Buffer.from(d).toString('hex'));
+  const newer = loadLawCorpus();
+  newer.dataAsOf = '2099-01-01';
+  const newBytes = new TextEncoder().encode(JSON.stringify(newer)).buffer;
+  const stored = { bytes: oldBytes, sha256: oldSha };
+
+  const tampered = corpusLoaderFixture({ corpusBytes: newBytes, stored, fail: { tamper: true } });
+  const r1 = await loadVerifiedCorpus('/', tampered.deps);
+  assert.equal(r1.source, 'fallback');
+  assert.match(r1.error, /完整性校验未通过/);
+  assert.notEqual(r1.corpus.dataAsOf, '2099-01-01');
+  assert.equal(tampered.writes.length, 0);
+
+  const down = corpusLoaderFixture({ corpusBytes: newBytes, stored, fail: { corpus: true } });
+  assert.equal((await loadVerifiedCorpus('/', down.deps)).source, 'fallback');
+
+  const wrongCounts = corpusLoaderFixture({ corpusBytes: newBytes, stored, manifestOverride: { docCount: 1 } });
+  const r3 = await loadVerifiedCorpus('/', wrongCounts.deps);
+  assert.equal(r3.source, 'fallback');
+  assert.match(r3.error, /版本清单不符/);
+
+  const offline = corpusLoaderFixture({ corpusBytes: newBytes, stored, fail: { manifest: true } });
+  assert.equal((await loadVerifiedCorpus('/', offline.deps)).source, 'offline');
+
+  const fresh = corpusLoaderFixture({ corpusBytes: newBytes, stored });
+  const r5 = await loadVerifiedCorpus('/', fresh.deps);
+  assert.equal(r5.source, 'latest');
+  assert.equal(r5.corpus.dataAsOf, '2099-01-01');
+});
+
+test('Corpus update: structural check rejects broken payloads and staleness counts days', async () => {
+  const { corpusProblem, corpusAgeDays } = await import('../src/lib/corpusUpdate.ts');
+  const c = loadLawCorpus();
+  assert.equal(corpusProblem(c), null);
+  assert.ok(corpusProblem({ ...c, civilArticles: c.civilArticles.slice(1) }));
+  assert.ok(corpusProblem({ ...c, totalArticles: c.totalArticles + 1 }));
+  const empty = structuredClone(c);
+  empty.companionDocs[0].items[0].text = ' ';
+  assert.ok(corpusProblem(empty));
+  assert.equal(corpusAgeDays('2026-10-01', '2026-12-10'), 70);
+  assert.equal(corpusAgeDays(undefined), null);
+});
+
+function makeDocx(paras) {
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const data = Buffer.from(`<w:document><w:body>${paras.map((p) => `<w:p><w:r><w:t>${esc(p)}</w:t></w:r></w:p>`).join('')}</w:body></w:document>`);
+  const name = Buffer.from('word/document.xml');
+  const crc = zlib.crc32(data);
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt32LE(crc, 14);
+  local.writeUInt32LE(data.length, 18); local.writeUInt32LE(data.length, 22); local.writeUInt16LE(name.length, 26);
+  const central = Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 4); central.writeUInt16LE(20, 6); central.writeUInt32LE(crc, 16);
+  central.writeUInt32LE(data.length, 20); central.writeUInt32LE(data.length, 24); central.writeUInt16LE(name.length, 28);
+  const cdOffset = local.length + name.length + data.length;
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0); eocd.writeUInt16LE(1, 8); eocd.writeUInt16LE(1, 10);
+  eocd.writeUInt32LE(central.length + name.length, 12); eocd.writeUInt32LE(cdOffset, 16);
+  return Buffer.concat([local, name, data, central, name, eocd]);
+}
+
+test('Law sync: a newer edition is stored next to the old text, never over it', async () => {
+  const { mergeDocs, readCorpus } = await import('../scripts/lib/law-text.mjs');
+  const { resolveDocStatuses } = await import('../src/lib/lawCorpus.ts');
+  const corpus = readCorpus();
+  const old = corpus.companionDocs.find((d) => d.id === 'law_labor_contract');
+  const oldText = old.items[0].text;
+  const next = { ...old, docNo: '主席令第999号', effectiveFrom: '2099-01-01', status: 'pending', items: old.items.map((it, i) => (i ? it : { ...it, text: '新文本' })) };
+
+  mergeDocs(corpus, [next]);
+  const byId = (id) => corpus.companionDocs.find((d) => d.id === id);
+  assert.equal(byId('law_labor_contract').items[0].text, oldText);
+  assert.equal(byId('law_labor_contract_2099').status, 'pending');
+  assert.ok(!byId('law_labor_contract_2099').aliases.includes('劳动合同法'), 'future edition does not take the plain alias');
+  assert.equal(resolveDocStatuses(corpus, '2099-01-02').get('law_labor_contract'), 'amended');
+
+  mergeDocs(corpus, [{ ...next, status: 'current' }]);
+  assert.equal(byId('law_labor_contract').items[0].text, '新文本');
+  assert.equal(byId('law_labor_contract_2013').status, 'amended');
+  assert.equal(byId('law_labor_contract_2013').items[0].text, oldText);
+  assert.equal(byId('law_labor_contract_2099'), undefined, 'staged copy is dropped once the edition takes the id');
+  assert.equal(new Set(corpus.companionDocs.map((d) => d.id)).size, corpus.companionDocs.length);
+});
+
+test('Law sync: official page text becomes a document only when the expected edition is shown', async () => {
+  const { buildDoc, bodyParagraphs } = await import('../scripts/lib/law-doc.mjs');
+  const { htmlParagraphs, diffItems, checkItems } = await import('../scripts/lib/law-text.mjs');
+  const html = `<html><head><script>var x=1</script></head><body><div>导航</div>
+    <p>最高人民法院关于审理示例纠纷案件适用法律问题的解释</p><p>法释〔2026〕12号</p>
+    <p>（2026年3月17日最高人民法院审判委员会第1969次会议通过，自2099年6月30日起施行）</p>
+    <p>第一条　当事人请求确认合同无效的，人民法院应当审查。</p><p>（一）情形一；</p>
+    <p>第二条　本解释自2099年6月30日起施行。</p><p>相关新闻</p><p>首页 | 联系我们</p></body></html>`;
+  const paras = htmlParagraphs(html);
+  assert.ok(!bodyParagraphs(paras).some((l) => l.includes('联系我们')));
+  const src = { id: 'demo', kind: 'interp', shortTitle: '示例解释', edition: '法释〔2026〕12号' };
+  const doc = buildDoc(src, paras, { sourceUrl: 'https://www.court.gov.cn/x.html', today: '2026-12-10', provenance: { method: 'auto' } });
+  assert.equal(doc.count, 2);
+  assert.equal(doc.docNo, '法释〔2026〕12号');
+  assert.equal(doc.effectiveFrom, '2099-06-30');
+  assert.equal(doc.status, 'pending');
+  assert.equal(doc.items[0].text, '当事人请求确认合同无效的，人民法院应当审查。\n（一）情形一；');
+  assert.equal(doc.items[1].text, '本解释自2099年6月30日起施行。');
+  // an older edition on the page is refused rather than stored as current
+  assert.throws(() => buildDoc({ ...src, edition: '法释〔2020〕17号' }, paras, { today: '2026-12-10' }), /expected edition/);
+  // gaps in numbering mean a truncated page
+  assert.throws(() => checkItems([{ no: 1, label: '第一条', text: 'a' }, { no: 3, label: '第三条', text: 'b' }], 'x'), /jump/);
+  const d = diffItems(doc.items, [{ ...doc.items[0], text: '改了' }, doc.items[1], { no: 3, label: '第三条', text: '新' }]);
+  assert.deepEqual([d.changed, d.added, d.removed, d.same], [['第一条'], ['第三条'], [], false]);
+});
+
+test('Law sources: every list entry names a sanctioned source, and flk is never fetched automatically', async () => {
+  const { AUTO_HOSTS, loadSources } = await import('../scripts/lib/law-text.mjs');
+  const sources = loadSources();
+  const ids = new Set();
+  for (const s of sources) {
+    assert.ok(!ids.has(s.id), `duplicate ${s.id}`);
+    ids.add(s.id);
+    assert.ok(['auto', 'flk', 'pending'].includes(s.publisher), `${s.id} publisher`);
+    assert.ok(s.shortTitle && s.fullTitle, `${s.id} titles`);
+    if (s.publisher === 'auto') {
+      assert.ok(AUTO_HOSTS.includes(new URL(s.url).hostname), `${s.id} url ${s.url}`);
+      assert.ok(s.edition, `${s.id} needs an edition marker`);
+    }
+    if (s.flk) assert.match(s.flk, /^[0-9a-f]{32}$/, `${s.id} flk id`);
+    if (s.publisher === 'pending') assert.ok(s.pending && s.pending.length > 6, `${s.id} pending reason`);
+  }
+  assert.ok(!AUTO_HOSTS.some((h) => h.includes('flk')));
+  // every stored document is on the list, so the weekly job and the manual check cover it
+  for (const d of loadLawCorpus().companionDocs) assert.ok(ids.has(d.id), `${d.id} missing from law-sources.json`);
+});
+
+test('Manual flk import: a saved Word file is matched to its list entry and diffed, without writing', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const os = await import('node:os');
+  const { loadSources, checkItems } = await import('../scripts/lib/law-text.mjs');
+  const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const flkIds = new Set(loadSources().filter((s) => s.publisher === 'flk').map((s) => s.id));
+  const doc = loadLawCorpus().companionDocs.find((d) => {
+    if (!flkIds.has(d.id) || d.amends) return false;
+    try { checkItems(d.items, d.id); return true; } catch { return false; }
+  });
+  assert.ok(doc, 'a flk document with sequential articles');
+  const paras = [doc.fullTitle || doc.shortTitle];
+  doc.items.forEach((it, i) => paras.push(...`${it.label}　${i === 0 ? '修改后的第一条文本。' : it.text}`.split('\n')));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flk-import-'));
+  fs.writeFileSync(path.join(dir, `${doc.id}.docx`), makeDocx(paras));
+  const before = fs.readFileSync(path.join(repo, 'public/data/laws-offline.json'));
+  const out = execFileSync(process.execPath, ['scripts/import-flk-manual.mjs', '--dir', dir], { cwd: repo, encoding: 'utf8' });
+  assert.match(out, new RegExp(`${doc.id}.*改动 1 条（第一条）`));
+  assert.match(out, /dry run/);
+  assert.ok(before.equals(fs.readFileSync(path.join(repo, 'public/data/laws-offline.json'))));
+  fs.rmSync(dir, { recursive: true, force: true });
 });

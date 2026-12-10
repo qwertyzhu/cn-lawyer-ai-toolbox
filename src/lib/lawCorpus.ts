@@ -1,4 +1,5 @@
 import type { SearchableStatuteItem } from './statuteSearch';
+import { loadVerifiedCorpus, type CorpusLoadResult, type CorpusLoaderDeps } from './corpusUpdate.ts';
 
 export type LawDocStatus = 'current' | 'pending' | 'amended' | 'repealed';
 
@@ -69,6 +70,16 @@ export interface UnifiedLawHit extends SearchableStatuteItem {
 }
 
 export const FLK_HOME = 'https://flk.npc.gov.cn/';
+
+/** Name of the official publisher a document's text was taken from, for "核对原文" links. */
+export function sourceLabel(url?: string): string {
+  const host = url ? url.replace(/^https?:\/\//, '').split('/')[0] : 'flk.npc.gov.cn';
+  if (host === 'flk.npc.gov.cn') return '国家法律法规数据库';
+  if (host.endsWith('court.gov.cn')) return '最高人民法院网';
+  if (host.endsWith('npc.gov.cn')) return '中国人大网';
+  if (host.endsWith('gov.cn')) return '中国政府网';
+  return '官方发布页面';
+}
 const MAX_REFS_PER_ARTICLE = 8;
 
 /** Civil Code article no. → interpretation articles whose `linkedCivil` points at it (current docs only). */
@@ -194,28 +205,88 @@ export function lawStatusLabel(status: string | undefined, effectiveFrom?: strin
 
 let corpusCache: LawsCorpusPayload | null = null;
 let corpusPromise: Promise<LawsCorpusPayload> | null = null;
+let corpusState: Omit<CorpusLoadResult, 'corpus'> | null = null;
+const corpusListeners = new Set<(corpus: LawsCorpusPayload) => void>();
 
 export function getCachedLawCorpus(): LawsCorpusPayload | null {
   return corpusCache;
 }
 
-/** Fetches the offline corpus once per page load; a failed fetch can be retried. */
+/** Where the corpus in use came from and whether it passed the integrity check. */
+export function getLawCorpusState(): Omit<CorpusLoadResult, 'corpus'> | null {
+  return corpusState;
+}
+
+export function onLawCorpusChange(listener: (corpus: LawsCorpusPayload) => void): () => void {
+  corpusListeners.add(listener);
+  return () => corpusListeners.delete(listener);
+}
+
+const VERIFIED_CACHE = 'cn-lawyer-laws-verified';
+
+function browserDeps(baseUrl: string): CorpusLoaderDeps {
+  const key = new URL(`${baseUrl}data/laws-offline.json`, location.origin).href;
+  const hasCaches = typeof caches !== 'undefined';
+  return {
+    fetch: (url, init) => fetch(url, init),
+    sha256: async (bytes) => {
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    },
+    readVerified: async () => {
+      if (!hasCaches) return null;
+      const hit = await (await caches.open(VERIFIED_CACHE)).match(key);
+      const sha256 = hit?.headers.get('x-laws-sha256');
+      return hit && sha256 ? { bytes: await hit.arrayBuffer(), sha256 } : null;
+    },
+    writeVerified: async ({ bytes, sha256 }) => {
+      if (!hasCaches) return;
+      await (await caches.open(VERIFIED_CACHE)).put(
+        key,
+        new Response(bytes, { headers: { 'content-type': 'application/json', 'x-laws-sha256': sha256 } })
+      );
+    },
+  };
+}
+
+function runLoad(baseUrl: string): Promise<LawsCorpusPayload> {
+  const canVerify = typeof crypto !== 'undefined' && Boolean(crypto.subtle);
+  const load: Promise<CorpusLoadResult> = canVerify
+    ? loadVerifiedCorpus(baseUrl, browserDeps(baseUrl))
+    : fetch(`${baseUrl}data/laws-offline.json`).then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return { corpus: (await r.json()) as LawsCorpusPayload, source: 'unverified' as const };
+      });
+  return load.then(({ corpus, ...state }) => {
+    const changed = corpusCache !== null && corpusState?.sha256 !== state.sha256;
+    corpusCache = corpus;
+    corpusState = state;
+    if (changed) for (const fn of corpusListeners) fn(corpus);
+    return corpus;
+  });
+}
+
+/** Loads the offline corpus once per page load (verified against the published manifest); a failed load can be retried. */
 export function loadLawCorpus(baseUrl: string): Promise<LawsCorpusPayload> {
   if (corpusCache) return Promise.resolve(corpusCache);
   if (!corpusPromise) {
-    corpusPromise = fetch(`${baseUrl}data/laws-offline.json`)
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json() as Promise<LawsCorpusPayload>;
-      })
-      .then((data) => {
-        corpusCache = data;
-        return data;
-      })
-      .catch((err) => {
-        corpusPromise = null;
-        throw err;
-      });
+    corpusPromise = runLoad(baseUrl).catch((err) => {
+      corpusPromise = null;
+      throw err;
+    });
   }
   return corpusPromise;
+}
+
+/** Re-checks the published corpus; keeps the one in use when the newer one is missing or fails its checks. */
+export async function checkLawCorpusUpdate(baseUrl: string): Promise<{ updated: boolean; state: Omit<CorpusLoadResult, 'corpus'> }> {
+  const before = corpusState?.sha256;
+  try {
+    await runLoad(baseUrl);
+  } catch (err) {
+    if (!corpusCache) throw err;
+    corpusState = { ...(corpusState || { source: 'unverified' }), source: 'fallback', error: err instanceof Error ? err.message : String(err) };
+  }
+  const state = corpusState!;
+  return { updated: Boolean(state.sha256 && state.sha256 !== before && state.source === 'latest'), state };
 }

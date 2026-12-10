@@ -218,6 +218,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Law-corpus version checks must reach the network: the manifest says which corpus is current, and a
+  // versioned corpus request (?v=) means the cached copy failed the page's integrity check.
+  const isLawsManifest = url.pathname.endsWith('data/laws-manifest.json');
+  const isVersionedCorpus = url.pathname.endsWith('data/laws-offline.json') && url.searchParams.has('v');
+  if (isLawsManifest || isVersionedCorpus) {
+    event.respondWith(
+      fetch(new Request(event.request.url, { cache: 'no-store', credentials: 'same-origin' }))
+        .then((resp) => {
+          if (resp && resp.status === 200) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(url.pathname, copy));
+          }
+          return resp;
+        })
+        .catch(async () => (isLawsManifest && (await caches.match(url.pathname))) || Response.error())
+    );
+    return;
+  }
+
   // Cache-First with queryless fallback & background refresh for hashed JS/CSS/font/JSON corpus
   event.respondWith(
     caches.match(event.request).then(async (exactCached) => {

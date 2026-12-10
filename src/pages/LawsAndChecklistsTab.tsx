@@ -7,6 +7,7 @@ import {
   Copy,
   Download,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   Star,
@@ -18,16 +19,21 @@ import { useToolbox } from '../context/ToolboxContext';
 import { PRACTICE_CHECKLISTS } from '../data/checklists';
 import { LEGAL_DATA_MANIFEST, OFFLINE_LAW_ARTICLE_COUNT } from '../data/legalDataManifest';
 import { copyToClipboard } from '../lib/clipboard';
+import { CORPUS_STALE_AFTER_DAYS, corpusAgeDays } from '../lib/corpusUpdate.ts';
 import { bookTitle, searchStatuteEntriesDetailed } from '../lib/statuteSearch';
 import {
   buildStatuteItemsFromCorpus,
   FLK_HOME,
+  checkLawCorpusUpdate,
   getCachedLawCorpus,
+  getLawCorpusState,
   lawStatusLabel,
   loadLawCorpus,
+  onLawCorpusChange,
   resolveDocStatuses,
   type LawsCorpusPayload,
   type UnifiedLawHit,
+  sourceLabel,
 } from '../lib/lawCorpus';
 import type { ChecklistInstance } from '../types/toolbox';
 
@@ -76,6 +82,8 @@ export const LawsAndChecklistsTab: React.FC = () => {
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [showCatalog, setShowCatalog] = useState(false);
+  const [corpusState, setCorpusState] = useState(getLawCorpusState);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
 
   // Interactive Checklists State
   const [selectedTemplateId, setSelectedTemplateId] = useState(PRACTICE_CHECKLISTS[0].id);
@@ -111,6 +119,7 @@ export const LawsAndChecklistsTab: React.FC = () => {
       .then((data) => {
         if (!cancelled) {
           setCorpus(data);
+          setCorpusState(getLawCorpusState());
           setLoadError(null);
           setLoading(false);
         }
@@ -125,6 +134,36 @@ export const LawsAndChecklistsTab: React.FC = () => {
       cancelled = true;
     };
   }, [reloadNonce]);
+
+  useEffect(
+    () =>
+      onLawCorpusChange((data) => {
+        setCorpus(data);
+        setCorpusState(getLawCorpusState());
+      }),
+    []
+  );
+
+  const corpusAge = corpusAgeDays(corpus?.dataAsOf);
+  const corpusStale = corpusAge !== null && corpusAge > CORPUS_STALE_AFTER_DAYS;
+  const corpusFellBack = corpusState?.source === 'fallback';
+
+  const runCorpusUpdateCheck = async () => {
+    setCheckingUpdate(true);
+    try {
+      const { updated, state } = await checkLawCorpusUpdate(import.meta.env.BASE_URL);
+      const asOf = getCachedLawCorpus()?.dataAsOf || '';
+      setCorpusState(state);
+      if (updated) showToast(`离线法规库已更新到 ${asOf} 版本`);
+      else if (state.source === 'fallback') showToast(`更新未通过校验（${state.error}），继续使用 ${asOf} 版本`);
+      else if (state.source === 'latest') showToast(`已是最新版本（${asOf}）`);
+      else showToast('暂时连不上更新服务器，继续使用本机版本');
+    } catch {
+      showToast('检查更新失败，请稍后重试');
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   const allEntries = useMemo<UnifiedLawHit[]>(
     () => (corpus ? buildStatuteItemsFromCorpus(corpus) : []),
@@ -276,7 +315,7 @@ export const LawsAndChecklistsTab: React.FC = () => {
     const citeTitle =
       hit.lawTitle.startsWith(hit.fullLawTitle) && hit.lawTitle.length > hit.fullLawTitle.length ? hit.lawTitle : hit.fullLawTitle;
     const full = withVerificationMeta
-      ? `${bookTitle(citeTitle)}${statusNote}${hit.articleLabel}${docNoPrefix}：\n${hit.text}\n${hit.status === 'amended' && hit.note ? `【注意】${hit.note}\n` : ''}—— 离线语料核验截至 ${asOf}，正式提交前请核对国家法律法规数据库 ${hit.sourceUrl || FLK_HOME} 现行有效文本`
+      ? `${bookTitle(citeTitle)}${statusNote}${hit.articleLabel}${docNoPrefix}：\n${hit.text}\n${hit.status === 'amended' && hit.note ? `【注意】${hit.note}\n` : ''}—— 离线语料核验截至 ${asOf}，正式提交前请核对${sourceLabel(hit.sourceUrl)} ${hit.sourceUrl || FLK_HOME} 现行有效文本`
       : `${bookTitle(hit.fullLawTitle)}${hit.articleLabel}：\n${hit.text}`;
     await copyToClipboard(full);
     setCopiedKey(withVerificationMeta ? `${hit.key}:meta` : hit.key);
@@ -347,8 +386,12 @@ export const LawsAndChecklistsTab: React.FC = () => {
                 <h1 className="font-display text-base sm:text-lg font-bold text-[#11151C]">
                   离线法条检索
                 </h1>
-                <span className="flex-none inline-flex items-center gap-1 rounded-full bg-emerald-950/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-900">
-                  <WifiOff className="h-3 w-3 text-emerald-700" /> 语料截至{' '}
+                <span
+                  className={`flex-none inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                    corpusStale || corpusFellBack ? 'bg-amber-100 text-amber-900' : 'bg-emerald-950/10 text-emerald-900'
+                  }`}
+                >
+                  <WifiOff className={`h-3 w-3 ${corpusStale || corpusFellBack ? 'text-amber-700' : 'text-emerald-700'}`} /> 语料截至{' '}
                   {corpus?.dataAsOf || LEGAL_DATA_MANIFEST.lawsOffline.asOf}
                 </span>
               </div>
@@ -365,7 +408,25 @@ export const LawsAndChecklistsTab: React.FC = () => {
                     {showCatalog ? '收起收录清单' : '查看收录清单'}
                   </button>
                 )}
+                {corpus && (
+                  <button
+                    type="button"
+                    onClick={runCorpusUpdateCheck}
+                    disabled={checkingUpdate}
+                    className="ml-1.5 inline-flex items-center gap-0.5 font-semibold text-[#9A773E] underline-offset-2 hover:underline disabled:opacity-60"
+                  >
+                    <RefreshCw className={`h-3 w-3 ${checkingUpdate ? 'animate-spin' : ''}`} />
+                    {checkingUpdate ? '正在检查…' : '检查更新'}
+                  </button>
+                )}
               </p>
+              {corpus && (corpusFellBack || corpusStale) && (
+                <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] leading-4 text-amber-900">
+                  {corpusFellBack
+                    ? `最新法规包未通过校验（${corpusState?.error || '下载失败'}），已继续使用 ${corpus.dataAsOf} 版本，原有数据未受影响。`
+                    : `离线法规库已 ${corpusAge} 天未更新，近期新法和修改可能尚未收录，引用前请核对官方文本。`}
+                </p>
+              )}
               {showCatalog && corpus && <CorpusCatalog corpus={corpus} />}
             </div>
 
@@ -571,7 +632,7 @@ export const LawsAndChecklistsTab: React.FC = () => {
                               rel="noopener noreferrer"
                               className="underline hover:text-[#0E223D]"
                             >
-                              国家法律法规数据库核对原文
+                              {sourceLabel(hit.sourceUrl)}核对原文
                             </a>
                           </div>
                         )}
