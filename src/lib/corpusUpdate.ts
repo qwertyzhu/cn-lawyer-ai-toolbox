@@ -84,9 +84,17 @@ function decode(bytes: ArrayBuffer): unknown {
 export async function loadVerifiedCorpus(baseUrl: string, deps: CorpusLoaderDeps): Promise<CorpusLoadResult> {
   const corpusUrl = `${baseUrl}data/laws-offline.json`;
   let manifest: LawsManifest | null = null;
+  let manifestError = '';
   try {
     const r = await deps.fetch(`${baseUrl}data/laws-manifest.json`, { cache: 'no-store' });
-    if (r.ok) manifest = parseLawsManifest(await r.json());
+    if (r.ok) {
+      try {
+        manifest = parseLawsManifest(await r.json());
+      } catch {
+        manifest = null;
+      }
+      if (!manifest) manifestError = '版本清单格式异常';
+    }
   } catch {
     manifest = null;
   }
@@ -114,6 +122,7 @@ export async function loadVerifiedCorpus(baseUrl: string, deps: CorpusLoaderDeps
         const r = await deps.fetch(url, url === corpusUrl ? undefined : { cache: 'no-store' });
         if (!r.ok) throw new Error(`下载失败（HTTP ${r.status}）`);
         const bytes = await r.arrayBuffer();
+        if (bytes.byteLength !== manifest.bytes) throw new Error('完整性校验未通过（大小与版本清单不一致）');
         if ((await deps.sha256(bytes)) !== manifest.sha256) throw new Error('完整性校验未通过（内容与版本清单不一致）');
         const parsed = decode(bytes);
         const problem = corpusProblem(parsed, manifest);
@@ -132,6 +141,7 @@ export async function loadVerifiedCorpus(baseUrl: string, deps: CorpusLoaderDeps
     throw new Error(error || '法规包下载失败');
   }
 
+  if (storedCorpus && manifestError) return { corpus: storedCorpus, source: 'fallback', sha256: stored?.sha256, error: manifestError };
   if (storedCorpus) return { corpus: storedCorpus, source: 'offline', sha256: stored?.sha256 };
   const r = await deps.fetch(corpusUrl);
   if (!r.ok) throw new Error(`HTTP ${r.status}`);

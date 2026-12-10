@@ -50,12 +50,12 @@ type ScopeFilter =
   | 'starred';
 
 const SCOPE_PATTERNS: Partial<Record<ScopeFilter, RegExp>> = {
-  labor: /劳动|社会保险|工伤/,
-  company: /公司法|合伙企业|企业破产|证券|票据|保险法/,
+  labor: /劳动|社会保险|工伤|农民工|劳务派遣|年休假|女职工/,
+  company: /公司|合伙企业|企业破产|破产法|证券|票据|保险法|市场主体|外商投资/,
   ip: /著作权|商标|专利|反不正当竞争|知识产权|网络侵害|人脸识别|个人信息|电子商务/,
-  procedure: /民事诉讼|证据|仲裁法|执行|保全|查封|追加当事人|诉讼费用/,
-  criminal: /刑法|刑事诉讼/,
-  admin: /行政/,
+  procedure: /民事诉讼|证据|仲裁法|仲裁司法审查|执行|保全|查封|追加当事人|诉讼费用|拍卖|失信|限制消费|财产调查/,
+  criminal: /刑法|刑事|犯罪|治安管理处罚/,
+  admin: /行政|政府信息公开|国家赔偿|房屋征收/,
 };
 
 
@@ -157,7 +157,7 @@ export const LawsAndChecklistsTab: React.FC = () => {
       if (updated) showToast(`离线法规库已更新到 ${asOf} 版本`);
       else if (state.source === 'fallback') showToast(`更新未通过校验（${state.error}），继续使用 ${asOf} 版本`);
       else if (state.source === 'latest') showToast(`已是最新版本（${asOf}）`);
-      else showToast('暂时连不上更新服务器，继续使用本机版本');
+      else showToast('暂时连不上更新服务器，继续使用本机已校验的版本');
     } catch {
       showToast('检查更新失败，请稍后重试');
     } finally {
@@ -949,12 +949,12 @@ const CorpusCatalog: React.FC<{ corpus: LawsCorpusPayload }> = ({ corpus }) => {
     <div className="mt-2 max-h-80 overflow-y-auto rounded-lg border border-[#EAE5DA] bg-[#FBFAF7]">
       <ul className="divide-y divide-[#EFEAE0] text-[11px]">
         {rows.map((r) => (
-          <li key={r.id} className="flex items-center gap-2 px-3 py-1.5">
-            <span className="min-w-0 flex-1 truncate text-[#11151C]" title={r.title}>
+          <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1.5">
+            <span className="min-w-0 basis-full text-[#11151C] sm:basis-0 sm:flex-1 sm:truncate" title={r.title}>
               {r.title}
             </span>
             {r.amendedArticles > 0 && (
-              <span className="flex-none text-[10px] text-orange-700">{r.amendedArticles} 条已被修改</span>
+              <span className="flex-none text-[10px] text-orange-700 sm:ml-0">{r.amendedArticles} 条已被修改</span>
             )}
             <span className={`flex-none rounded border px-1.5 py-px text-[10px] ${STATUS_TONE[r.status] || STATUS_TONE.current}`}>
               {lawStatusLabel(r.status, r.effectiveFrom)}

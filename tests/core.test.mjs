@@ -2372,6 +2372,7 @@ function corpusLoaderFixture({ corpusBytes, manifestOverride, stored, fail = {} 
       fetch: async (url) => {
         if (url.endsWith('laws-manifest.json')) {
           if (fail.manifest) throw new TypeError('offline');
+          if (fail.badManifest) return new Response('<html>not json</html>');
           const sha256 = await sha(corpusBytes);
           const c = JSON.parse(Buffer.from(corpusBytes).toString('utf8'));
           return new Response(
@@ -2424,6 +2425,16 @@ test('Corpus update: a tampered or unreachable new corpus keeps the last verifie
   const r3 = await loadVerifiedCorpus('/', wrongCounts.deps);
   assert.equal(r3.source, 'fallback');
   assert.match(r3.error, /版本清单不符/);
+
+  const badManifest = corpusLoaderFixture({ corpusBytes: newBytes, stored, fail: { badManifest: true } });
+  const r6 = await loadVerifiedCorpus('/', badManifest.deps);
+  assert.equal(r6.source, 'fallback', 'a malformed manifest is a failed check, not "offline"');
+  assert.match(r6.error, /版本清单格式异常/);
+
+  const wrongSize = corpusLoaderFixture({ corpusBytes: newBytes, stored, manifestOverride: { bytes: newBytes.byteLength + 1 } });
+  const r7 = await loadVerifiedCorpus('/', wrongSize.deps);
+  assert.equal(r7.source, 'fallback');
+  assert.match(r7.error, /大小与版本清单不一致/);
 
   const offline = corpusLoaderFixture({ corpusBytes: newBytes, stored, fail: { manifest: true } });
   assert.equal((await loadVerifiedCorpus('/', offline.deps)).source, 'offline');
