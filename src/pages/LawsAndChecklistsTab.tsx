@@ -22,7 +22,10 @@ import { searchStatuteEntriesDetailed } from '../lib/statuteSearch';
 import {
   buildStatuteItemsFromCorpus,
   FLK_HOME,
+  getCachedLawCorpus,
   lawStatusLabel,
+  loadLawCorpus,
+  resolveDocStatuses,
   type LawsCorpusPayload,
   type UnifiedLawHit,
 } from '../lib/lawCorpus';
@@ -49,7 +52,6 @@ const SCOPE_PATTERNS: Partial<Record<ScopeFilter, RegExp>> = {
   admin: /行政/,
 };
 
-let cachedCorpus: LawsCorpusPayload | null = null;
 
 export const LawsAndChecklistsTab: React.FC = () => {
   const {
@@ -65,14 +67,15 @@ export const LawsAndChecklistsTab: React.FC = () => {
   } = useToolbox();
 
   const [subTab, setSubTab] = useState<'statutes' | 'ima_cloud' | 'checklists'>(lawsSubView);
-  const [corpus, setCorpus] = useState<LawsCorpusPayload | null>(cachedCorpus);
-  const [loading, setLoading] = useState(!cachedCorpus);
+  const [corpus, setCorpus] = useState<LawsCorpusPayload | null>(getCachedLawCorpus);
+  const [loading, setLoading] = useState(!getCachedLawCorpus());
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [query, setQuery] = useState(lawsInitialQuery || '');
   const [scope, setScope] = useState<ScopeFilter>('all');
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [showCatalog, setShowCatalog] = useState(false);
 
   // Interactive Checklists State
   const [selectedTemplateId, setSelectedTemplateId] = useState(PRACTICE_CHECKLISTS[0].id);
@@ -97,21 +100,16 @@ export const LawsAndChecklistsTab: React.FC = () => {
   }, [lawsInitialQuery, lawsSubView]);
 
   useEffect(() => {
-    if (cachedCorpus) {
+    if (getCachedLawCorpus()) {
       setLoadError(null);
       return;
     }
     let cancelled = false;
     setLoading(true);
     setLoadError(null);
-    fetch(`${import.meta.env.BASE_URL}data/laws-offline.json`)
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then((data: LawsCorpusPayload) => {
+    loadLawCorpus(import.meta.env.BASE_URL)
+      .then((data) => {
         if (!cancelled) {
-          cachedCorpus = data;
           setCorpus(data);
           setLoadError(null);
           setLoading(false);
@@ -357,7 +355,18 @@ export const LawsAndChecklistsTab: React.FC = () => {
               <p className="text-[11px] leading-4 text-slate-500">
                 内置 {totalArticles.toLocaleString('en-US')} 条 · {(corpus?.docCount || 0) + 1}{' '}
                 部：民法典 · 劳动 · 公司商事 · 知产 · 民刑行诉讼与执行 · 核心司法解释（断网可用）
+                {corpus && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCatalog((v) => !v)}
+                    aria-expanded={showCatalog}
+                    className="ml-1.5 font-semibold text-[#9A773E] underline-offset-2 hover:underline"
+                  >
+                    {showCatalog ? '收起收录清单' : '查看收录清单'}
+                  </button>
+                )}
               </p>
+              {showCatalog && corpus && <CorpusCatalog corpus={corpus} />}
             </div>
 
             <div className="relative">
@@ -839,6 +848,68 @@ export const LawsAndChecklistsTab: React.FC = () => {
           </div>
         </div>
       )}
+    </div>
+  );
+};
+
+const STATUS_TONE: Record<string, string> = {
+  current: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  pending: 'bg-amber-50 text-amber-800 border-amber-200',
+  amended: 'bg-orange-50 text-orange-800 border-orange-200',
+  repealed: 'bg-slate-100 text-slate-500 border-slate-200',
+};
+
+const CorpusCatalog: React.FC<{ corpus: LawsCorpusPayload }> = ({ corpus }) => {
+  const statuses = useMemo(() => resolveDocStatuses(corpus), [corpus]);
+  const rows = useMemo(
+    () => [
+      {
+        id: 'civil_code',
+        title: '中华人民共和国民法典',
+        status: 'current',
+        effectiveFrom: '2021-01-01',
+        count: corpus.civilArticles.length,
+        url: FLK_HOME,
+        amendedArticles: 0,
+      },
+      ...corpus.companionDocs.map((d) => ({
+        id: d.id,
+        title: d.shortTitle,
+        status: statuses.get(d.id) || d.status || 'current',
+        effectiveFrom: d.effectiveFrom,
+        count: d.items.length,
+        url: d.sourceUrl || FLK_HOME,
+        amendedArticles: d.items.filter((it) => it.status === 'amended').length,
+      })),
+    ],
+    [corpus, statuses]
+  );
+  return (
+    <div className="mt-2 max-h-80 overflow-y-auto rounded-lg border border-[#EAE5DA] bg-[#FBFAF7]">
+      <ul className="divide-y divide-[#EFEAE0] text-[11px]">
+        {rows.map((r) => (
+          <li key={r.id} className="flex items-center gap-2 px-3 py-1.5">
+            <span className="min-w-0 flex-1 truncate text-[#11151C]" title={r.title}>
+              {r.title}
+            </span>
+            {r.amendedArticles > 0 && (
+              <span className="flex-none text-[10px] text-orange-700">{r.amendedArticles} 条已被修改</span>
+            )}
+            <span className={`flex-none rounded border px-1.5 py-px text-[10px] ${STATUS_TONE[r.status] || STATUS_TONE.current}`}>
+              {lawStatusLabel(r.status, r.effectiveFrom)}
+            </span>
+            <span className="w-12 flex-none text-right tabular-nums text-slate-500">{r.count} 条</span>
+            <a
+              href={r.url}
+              target="_blank"
+              rel="noreferrer"
+              className="flex-none text-[#9A773E] hover:underline"
+            >
+              原文
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 };

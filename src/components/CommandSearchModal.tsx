@@ -3,7 +3,14 @@ import { BookOpen, CheckSquare, Search, Sparkles, Wrench, X } from 'lucide-react
 import { useToolbox } from '../context/ToolboxContext';
 import { PRACTICE_CHECKLISTS } from '../data/checklists';
 import { AI_SPECIALISTS_REGISTRY, OFFLINE_TOOLS_REGISTRY } from '../data/toolRegistry';
-import { classifyGlobalStatuteQuery } from '../lib/statuteSearch';
+import { classifyGlobalStatuteQuery, searchStatuteEntriesDetailed } from '../lib/statuteSearch';
+import {
+  buildStatuteItemsFromCorpus,
+  getCachedLawCorpus,
+  lawStatusLabel,
+  loadLawCorpus,
+  type LawsCorpusPayload,
+} from '../lib/lawCorpus';
 import { OFFLINE_LAW_ARTICLE_COUNT_LABEL } from '../data/legalDataManifest';
 
 interface CommandSearchModalProps {
@@ -14,6 +21,20 @@ interface CommandSearchModalProps {
 export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({ open, onClose }) => {
   const { openTool, openLawsSearch, sendToAi } = useToolbox();
   const [q, setQ] = useState('');
+  const [corpus, setCorpus] = useState<LawsCorpusPayload | null>(getCachedLawCorpus);
+
+  useEffect(() => {
+    if (!open || corpus) return;
+    let cancelled = false;
+    loadLawCorpus(import.meta.env.BASE_URL)
+      .then((data) => !cancelled && setCorpus(data))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [open, corpus]);
+
+  const statuteItems = useMemo(() => (corpus ? buildStatuteItemsFromCorpus(corpus) : []), [corpus]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -46,8 +67,13 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({ open, on
       (c) => !kw || c.title.toLowerCase().includes(kw) || c.tag.toLowerCase().includes(kw)
     );
 
-    return { routeHint, matchedTools, matchedAi, matchedChecklists };
-  }, [q]);
+    const lookup =
+      routeHint.isArticleLookup && statuteItems.length > 0
+        ? searchStatuteEntriesDetailed(statuteItems, routeHint.statuteQuery, 1)
+        : null;
+
+    return { routeHint, lookup, matchedTools, matchedAi, matchedChecklists };
+  }, [q, statuteItems]);
 
   if (!open) return null;
 
@@ -111,6 +137,45 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({ open, on
               </div>
               <span className="text-xs text-[#D1B27A]">回车查看 →</span>
             </button>
+          )}
+
+          {results.lookup && results.lookup.hits[0] && (
+            <div className="rounded-lg border border-[#EAE5DA] bg-white p-3 text-xs" data-testid="cmdk-statute-preview">
+              <div className="flex items-center gap-1.5 font-bold text-[#11151C]">
+                <span className="truncate">
+                  《{results.lookup.hits[0].lawTitle}》{results.lookup.hits[0].articleLabel}
+                </span>
+                {results.lookup.hits[0].status && results.lookup.hits[0].status !== 'current' && (
+                  <span className="flex-none rounded border border-amber-200 bg-amber-50 px-1.5 py-px text-[10px] font-medium text-amber-800">
+                    {lawStatusLabel(results.lookup.hits[0].status, results.lookup.hits[0].effectiveFrom)}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 line-clamp-3 leading-5 text-slate-600">{results.lookup.hits[0].text}</p>
+              {results.lookup.versionNotice && (
+                <p className="mt-1 text-[11px] text-amber-800">{results.lookup.versionNotice}</p>
+              )}
+            </div>
+          )}
+
+          {results.lookup && !results.lookup.hits[0] && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900" data-testid="cmdk-statute-missing">
+              {results.lookup.uncollectedLawNotice || '离线库中没有找到这一条，请核对条号或到国家法律法规数据库查询。'}
+              {results.lookup.suggestions.length > 0 && (
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {results.lookup.suggestions.slice(0, 4).map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => setQ(name)}
+                      className="rounded-full border border-amber-300 bg-white px-2 py-0.5 text-[11px] text-amber-900 hover:border-amber-500"
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
 
           {q.trim() && !results.routeHint.isArticleLookup && (
