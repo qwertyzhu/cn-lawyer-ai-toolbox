@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { trackEvent } from '../../components/ToolboxBridgeLink';
 import { copyToClipboard } from '../../lib/clipboard';
-import { calculateLaborSeveranceTenure } from '../../lib/legalCalculators';
+import { calculateLaborSeveranceTenure, MAX_TENURE_YEARS } from '../../lib/legalCalculators';
 import { ToolQuickRefSection as ToolSeoKnowledgeSection } from '../../components/ToolQuickRefSection';
 
 type CompensationScenario = 'n' | 'n_plus_1' | '2n' | 'double_wage';
@@ -109,8 +109,20 @@ export const LaborCompensationCalculator: React.FC = () => {
       };
     }
 
-    const y = Math.max(0, Number(manualYears) || 0);
-    const m = Math.max(0, Number(manualMonths) || 0);
+    const yRaw = Number(manualYears || 0);
+    const mRaw = Number(manualMonths || 0);
+    const manualProblem = !Number.isFinite(yRaw) || yRaw < 0 || yRaw > MAX_TENURE_YEARS
+      ? `整年数请填 0–${MAX_TENURE_YEARS} 之间的数字`
+      : !Number.isFinite(mRaw) || mRaw < 0 || mRaw > 11.5
+        ? '零头月数请填 0–11.5 之间的数字（满 12 个月请计入整年数）'
+        : yRaw * 12 + mRaw > MAX_TENURE_YEARS * 12
+          ? `工作年限超过 ${MAX_TENURE_YEARS} 年，请核对`
+          : '';
+    if (manualProblem) {
+      return { valid: false, hasDateConflict: false, warningText: manualProblem, fullYears: 0, remMonths: 0, remDays: 0, nMonths: 0 };
+    }
+    const y = yRaw;
+    const m = mRaw;
     const totalMonths = y * 12 + m;
     const fullYears = Math.floor(totalMonths / 12);
     const remMonths = Math.max(0, totalMonths - fullYears * 12);
@@ -157,6 +169,10 @@ export const LaborCompensationCalculator: React.FC = () => {
           '仲裁时效提示：未签书面合同二倍工资差额适用 1 年仲裁时效（多数地区按月逐月起算或连续计算，建议尽快核验时效）。',
         ],
       };
+    }
+
+    if (!tenure.valid) {
+      return { total: 0, isCapped: false, effectiveBase: avg, effectiveN: 0, noticePay: 0, steps: [tenure.warningText] };
     }
 
     const isCapped = avg > cap;
@@ -212,7 +228,9 @@ export const LaborCompensationCalculator: React.FC = () => {
       : `折算工龄：${tenure.nMonths} 个月（${tenure.fullYears}年${tenure.remMonths}个月）`,
     `离职前12个月税前月均工资：${Number(avgSalary || 0).toLocaleString('zh-CN')} 元`,
     calc.isCapped ? `高薪三倍封顶基数：${Number(tripleCap || 0).toLocaleString('zh-CN')} 元（已触发封顶）` : '',
-    `测算参考总额：${fmtYuan(calc.total)}`,
+    scenario !== 'double_wage' && !tenure.valid
+      ? `无法测算：${tenure.warningText}`
+      : `测算参考总额：${fmtYuan(calc.total)}`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -358,18 +376,18 @@ export const LaborCompensationCalculator: React.FC = () => {
                       <input
                         type="number"
                         min={0}
-                        max={45}
+                        max={MAX_TENURE_YEARS}
                         value={manualYears}
                         onChange={(e) => setManualYears(e.target.value)}
                         className="mt-1 w-full rounded-[2px] border border-[#D8D2C6] bg-[#FAF9F6] px-3.5 py-2.5 font-num text-base font-bold text-[#11151C]"
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[11px] text-slate-500">零头月数（0–11）</span>
+                      <span className="text-[11px] text-slate-500">零头月数（0–11.5）</span>
                       <input
                         type="number"
                         min={0}
-                        max={11}
+                        max={11.5}
                         step="0.5"
                         value={manualMonths}
                         onChange={(e) => setManualMonths(e.target.value)}
