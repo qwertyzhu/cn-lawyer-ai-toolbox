@@ -2743,3 +2743,125 @@ test('AI-02 de-ai-polish parity and stale saved preset fallback', () => {
   assert.equal(resolveSpecialistPreset(deAi, validOpt), validOpt);
   assert.equal(resolveSpecialistPreset({ presetOptions: [] }, stalePreset), '');
 });
+
+test('docxReader security hardening: ZIP64 EOCD, bounded deflate, entry-count & OPC duplicate-entry guards', async () => {
+  const buildSyntheticZip = (entries, { useZip64Eocd = false, fakeCdCount = null } = {}) => {
+    const locals = [];
+    const cds = [];
+    let offset = 0;
+    for (const entry of entries) {
+      const nameBuf = Buffer.from(entry.name, 'utf8');
+      const rawBuf = Buffer.from(entry.data, 'utf8');
+      const method = entry.deflate ? 8 : 0;
+      const compBuf = entry.deflate ? zlib.deflateRawSync(rawBuf) : rawBuf;
+      const declaredUncomp = entry.fakeUncompSize ?? rawBuf.length;
+      const lh = Buffer.alloc(30 + nameBuf.length);
+      lh.writeUInt32LE(0x04034b50, 0);
+      lh.writeUInt16LE(45, 4);
+      lh.writeUInt16LE(method, 8);
+      lh.writeUInt32LE(compBuf.length, 18);
+      lh.writeUInt32LE(declaredUncomp, 22);
+      lh.writeUInt16LE(nameBuf.length, 26);
+      nameBuf.copy(lh, 30);
+      locals.push(lh, compBuf);
+
+      const cd = Buffer.alloc(46 + nameBuf.length);
+      cd.writeUInt32LE(0x02014b50, 0);
+      cd.writeUInt16LE(45, 4);
+      cd.writeUInt16LE(45, 6);
+      cd.writeUInt16LE(method, 10);
+      cd.writeUInt32LE(compBuf.length, 20);
+      cd.writeUInt32LE(declaredUncomp, 24);
+      cd.writeUInt16LE(nameBuf.length, 28);
+      cd.writeUInt32LE(offset, 42);
+      nameBuf.copy(cd, 46);
+      cds.push(cd);
+
+      offset += lh.length + compBuf.length;
+    }
+    const cdBuf = Buffer.concat(cds);
+    const cdOffset = offset;
+    const count = fakeCdCount ?? entries.length;
+    if (!useZip64Eocd) {
+      const eocd = Buffer.alloc(22);
+      eocd.writeUInt32LE(0x06054b50, 0);
+      eocd.writeUInt16LE(count, 8);
+      eocd.writeUInt16LE(count, 10);
+      eocd.writeUInt32LE(cdBuf.length, 12);
+      eocd.writeUInt32LE(cdOffset, 16);
+      return Buffer.concat([...locals, cdBuf, eocd]);
+    }
+    const z64Off = cdOffset + cdBuf.length;
+    const z64Eocd = Buffer.alloc(56);
+    z64Eocd.writeUInt32LE(0x06064b50, 0);
+    z64Eocd.writeBigUInt64LE(44n, 4);
+    z64Eocd.writeUInt16LE(45, 12);
+    z64Eocd.writeUInt16LE(45, 14);
+    z64Eocd.writeBigUInt64LE(BigInt(count), 24);
+    z64Eocd.writeBigUInt64LE(BigInt(count), 32);
+    z64Eocd.writeBigUInt64LE(BigInt(cdBuf.length), 40);
+    z64Eocd.writeBigUInt64LE(BigInt(cdOffset), 48);
+
+    const z64Loc = Buffer.alloc(20);
+    z64Loc.writeUInt32LE(0x07064b50, 0);
+    z64Loc.writeBigUInt64LE(BigInt(z64Off), 8);
+    z64Loc.writeUInt32LE(1, 16);
+
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(0xffff, 8);
+    eocd.writeUInt16LE(0xffff, 10);
+    eocd.writeUInt32LE(0xffffffff, 12);
+    eocd.writeUInt32LE(0xffffffff, 16);
+    return Buffer.concat([...locals, cdBuf, z64Eocd, z64Loc, eocd]);
+  };
+
+  const toFakeDocx = (buf, name = 'test.docx') => ({
+    name,
+    size: buf.length,
+    arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+    text: async () => '',
+  });
+
+  const sampleXml =
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:body><w:p><w:r><w:t>ZIP64合规安全测试</w:t></w:r></w:p></w:body></w:document>';
+
+  // 1. Valid deflated ZIP64 EOCD archive succeeds
+  const z64Buf = buildSyntheticZip([{ name: 'word/document.xml', data: sampleXml, deflate: true }], {
+    useZip64Eocd: true,
+  });
+  assert.equal(await extractLocalDocumentText(toFakeDocx(z64Buf)), 'ZIP64合规安全测试');
+
+  // 2. Oversized ZIP64 entry count rejected
+  const z64Over = buildSyntheticZip([{ name: 'word/document.xml', data: sampleXml }], {
+    useZip64Eocd: true,
+    fakeCdCount: 5000,
+  });
+  await assert.rejects(() => extractLocalDocumentText(toFakeDocx(z64Over)), /条目数.*上限/);
+
+  // 3. OPC ASCII-case-colliding duplicate entry rejected even if first entry matched
+  const dupBuf = buildSyntheticZip([
+    { name: 'word/document.xml', data: sampleXml },
+    { name: 'WORD/DOCUMENT.XML', data: sampleXml },
+  ]);
+  await assert.rejects(() => extractLocalDocumentText(toFakeDocx(dupBuf)), /重名|OPC 冲突/);
+
+  // 4. Streaming deflate bomb (small declared size, large inflated payload) rejected under maxXmlBytes
+  const bombXml =
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    `<w:body><w:p><w:r><w:t>${'甲'.repeat(20000)}</w:t></w:r></w:p></w:body></w:document>`;
+  const bombBuf = buildSyntheticZip([
+    { name: 'word/document.xml', data: bombXml, deflate: true, fakeUncompSize: 512 },
+  ]);
+  await assert.rejects(
+    () => extractLocalDocumentText(toFakeDocx(bombBuf), { maxXmlBytes: 1024 }),
+    /解压体积超过安全上限/
+  );
+
+  // 5. File size cap rejected before inflating
+  await assert.rejects(
+    () => extractLocalDocumentText(toFakeDocx(z64Buf), { maxFileBytes: 64 }),
+    /文件体积超过安全上限/
+  );
+});
