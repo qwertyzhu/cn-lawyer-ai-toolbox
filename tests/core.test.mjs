@@ -806,6 +806,9 @@ test('AI Hub 6 specialists cover full practice domains (civil/commercial/IP/crim
   assert.ok(deAi.systemPrompt.includes('只改表达，不改法律含义'));
   assert.ok(deAi.systemPrompt.includes('固定程序性表述与司法引述语一字不动'));
   assert.ok(deAi.systemPrompt.includes('可能影响法律含义的修改清单'));
+  assert.ok(deAi.systemPrompt.includes('法定模态词'));
+  assert.ok(deAi.systemPrompt.includes('防法律逻辑滑坡'));
+  assert.ok(deAi.systemPrompt.includes('加粗小标题'));
 });
 
 test('Local custom .docx template engine handles Word-split XML runs, detects privacy residuals, and fills user-uploaded templates cleanly', async () => {

@@ -95,9 +95,9 @@ const SPECIALIST_PILLARS: Record<AiSpecialistId, string[]> = {
   ],
   'de-ai-polish': [
     '只改表达不改法律含义',
-    '程序性结构语一字不动',
-    '区分诉讼与非诉体例',
-    '附 7 列实质修改核对表',
+    '词汇与排版双 AI 腔清理',
+    '防逻辑滑坡与模态词偏移',
+    '程序语不动附 7 列核对表',
   ],
   'timeline-elements': [
     '事实与待核事项分离',
