@@ -29,7 +29,7 @@ import {
   isDateOutsideHolidayCoverage,
 } from '../src/data/legalDataManifest.ts';
 import { buildIcsContent } from '../src/lib/icsGenerator.ts';
-import { AI_SPECIALISTS_REGISTRY } from '../src/data/toolRegistry.ts';
+import { AI_SPECIALISTS_REGISTRY, resolveSpecialistPreset } from '../src/data/toolRegistry.ts';
 import {
   COMPANION_PLACEHOLDER_SPECS,
   extractCompanionContextFromSpcDraft,
@@ -2723,4 +2723,23 @@ test('Workspace import: undo removes drafts the import brought in, and merged hi
     if (prevDescriptor) Object.defineProperty(globalThis, 'localStorage', prevDescriptor);
     else delete globalThis.localStorage;
   }
+});
+
+test('AI-02 de-ai-polish parity and stale saved preset fallback', () => {
+  const deAi = AI_SPECIALISTS_REGISTRY.find((s) => s.id === 'de-ai-polish');
+  assert.ok(deAi, 'AI-02 de-ai-polish specialist must exist');
+  assert.equal(deAi.code, 'AI-02');
+  assert.equal(deAi.presetOptions?.length, 12);
+  assert.ok(deAi.placeholder.includes('轻改') && deAi.placeholder.includes('精简'));
+  for (const marker of ['只改表达，不改法律含义', '法定模态词', '加粗小标题', '综上所述', '可能影响法律含义的修改清单']) {
+    assert.ok(deAi.systemPrompt.includes(marker), `Missing AI-02 prompt marker: ${marker}`);
+  }
+
+  const stalePreset = '旧版已删除的 preset 文案';
+  assert.equal(resolveSpecialistPreset(deAi, stalePreset), deAi.presetOptions[0].value);
+  assert.equal(resolveSpecialistPreset(deAi, ''), deAi.presetOptions[0].value);
+  assert.equal(resolveSpecialistPreset(deAi, undefined), deAi.presetOptions[0].value);
+  const validOpt = deAi.presetOptions[5].value;
+  assert.equal(resolveSpecialistPreset(deAi, validOpt), validOpt);
+  assert.equal(resolveSpecialistPreset({ presetOptions: [] }, stalePreset), '');
 });

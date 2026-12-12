@@ -244,7 +244,7 @@ export const AI_SPECIALISTS_REGISTRY: AiSpecialistMeta[] = [
     recommendedSlot: 'fast',
     desc: '全面覆盖民事、民商事、知产、刑事、行政、执行仲裁、非诉及通用法律文书：只改表达不改法律含义，清除词汇/排版双 AI 腔与逻辑滑坡，保护程序套语并附 7 列核对表。',
     placeholder:
-      '请粘贴需要去 AI 味润色的任意文书初稿（起诉状、要素式诉状、答辩状、上诉状、代理词、质证意见、刑事辩护词、取保/不诉申请、行政起诉/复议状、执行异议、律师函、法律意见书、情况说明等）…',
+      '请粘贴需要去 AI 味润色的任意文书初稿（起诉状、要素式诉状、答辩状、上诉状、代理词、质证意见、刑事辩护词、取保/不诉申请、行政起诉/复议状、执行异议、律师函、法律意见书、情况说明等）。默认按「标准」档执行；如需仅清 AI 腔不动结构请注明「轻改」，需压缩注水长稿请注明「精简」…',
     presetOptions: [
       { group: '民事 / 民商事诉讼', label: '民商事《起诉状 / 上诉状 / 再审申请书》', value: '民事/民商事起诉、上诉或再审文书：优先按「争议焦点—事实与证据—法律依据—具体结论」层层推进（要素式诉状保持简短要素口径）；诉请数额、计算式、顺位、利息起算点与法律关系表述精确无歧义，删除情绪化修饰、伪权威空背书与机械排比。' },
       { group: '民事 / 民商事诉讼', label: '民商事《答辩状 / 代理词 / 庭后补充意见》', value: '民商事法院提交版答辩状或代理词：紧扣庭审争议焦点，句式短促犀利，事实与证据编号紧扣，保留「代理人认为」「综上所述」「为此」等程序性结构语，压缩空转复述与加粗冒号清单腔，严禁将主张/辩称改写为既定事实。' },
@@ -377,3 +377,15 @@ export const AI_SPECIALISTS_REGISTRY: AiSpecialistMeta[] = [
 3. 回答直奔主题、法理扎实、紧扣中国司法实践（尤其是商事、刑事、行政与互联网法院审理思路），不讲正确的废话。`,
   },
 ];
+
+export function resolveSpecialistPreset(
+  specialist: Pick<AiSpecialistMeta, 'presetOptions'>,
+  savedPreset?: string | null
+): string {
+  const options = specialist.presetOptions || [];
+  if (options.length === 0) return '';
+  if (savedPreset && options.some((opt) => opt.value === savedPreset)) {
+    return savedPreset;
+  }
+  return options[0].value;
+}

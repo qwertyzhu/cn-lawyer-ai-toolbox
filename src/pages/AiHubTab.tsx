@@ -43,7 +43,7 @@ import { ImageRedactModal } from '../components/ImageRedactModal';
 import { LegalMarkdownView } from '../components/LegalMarkdownView';
 import { CitationCheckPanel } from '../components/CitationCheckPanel';
 import { AI_LEGAL_DISCLAIMER } from '../data/legalDataManifest';
-import { AI_SPECIALISTS_REGISTRY } from '../data/toolRegistry';
+import { AI_SPECIALISTS_REGISTRY, resolveSpecialistPreset } from '../data/toolRegistry';
 import {
   AiDirectConnectError,
   resolveVisionModel,
@@ -216,9 +216,13 @@ export const AiHubTab: React.FC = () => {
   const [modelSlot, setModelSlot] = useState<'fast' | 'reasoning'>(
     () => initialDraft?.modelSlot || byok.defaultModelSlot
   );
-  const [selectedPreset, setSelectedPreset] = useState<string>(
-    () => initialDraft?.selectedPreset || ''
-  );
+  const [selectedPreset, setSelectedPreset] = useState<string>(() => {
+    const initialSpec =
+      AI_SPECIALISTS_REGISTRY.find(
+        (s) => s.id === ((initialDraft?.specialistId as AiSpecialistId) || activeSpecialistId)
+      ) || AI_SPECIALISTS_REGISTRY[0];
+    return resolveSpecialistPreset(initialSpec, initialDraft?.selectedPreset);
+  });
   const [customSceneNote, setCustomSceneNote] = useState<string>(
     () => initialDraft?.customSceneNote || ''
   );
@@ -293,22 +297,28 @@ export const AiHubTab: React.FC = () => {
     byok.pinEnabled && !activeProvider?.apiKey && activeProvider?.apiKeyEncrypted && !sessionUnlockedPin
   );
 
-  // Sync preset & recommended model slot ONLY when user switches specialist after initial mount
+  // Sync preset & recommended model slot when switching specialist, and discard stale saved presets
   const prevSpecialistIdRef = useRef<AiSpecialistId | null>(null);
   useEffect(() => {
     if (prevSpecialistIdRef.current === null) {
       prevSpecialistIdRef.current = specialist.id;
-      if (!selectedPreset && specialist.presetOptions?.[0]?.value) {
-        setSelectedPreset(specialist.presetOptions[0].value);
+      const resolved = resolveSpecialistPreset(specialist, selectedPreset);
+      if (resolved !== selectedPreset) {
+        setSelectedPreset(resolved);
       }
       return;
     }
     if (prevSpecialistIdRef.current !== specialist.id) {
       prevSpecialistIdRef.current = specialist.id;
       setModelSlot(specialist.recommendedSlot);
-      setSelectedPreset(specialist.presetOptions?.[0]?.value || '');
+      setSelectedPreset(resolveSpecialistPreset(specialist));
       setCustomSceneNote('');
       setErrorMsg(null);
+      return;
+    }
+    const resolved = resolveSpecialistPreset(specialist, selectedPreset);
+    if (resolved !== selectedPreset) {
+      setSelectedPreset(resolved);
     }
   }, [specialist, selectedPreset]);
 
