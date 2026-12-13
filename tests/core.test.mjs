@@ -2076,6 +2076,22 @@ function loadLawCorpus() {
   return JSON.parse(fs.readFileSync(path.resolve(dir, '../public/data/laws-offline.json'), 'utf8'));
 }
 
+test('Published offline corpus status matches the bundled corpus', () => {
+  const bytes = fs.readFileSync(new URL('../public/data/laws-offline.json', import.meta.url));
+  const status = JSON.parse(fs.readFileSync(new URL('../public/data/laws-manifest.json', import.meta.url), 'utf8'));
+  const corpus = JSON.parse(bytes);
+  assert.deepEqual(
+    { totalArticles: status.totalArticles, docCount: status.docCount, dataAsOf: status.dataAsOf },
+    {
+      totalArticles: corpus.totalArticles,
+      docCount: corpus.companionDocs.length,
+      dataAsOf: corpus.dataAsOf || corpus.generatedAt,
+    },
+  );
+  assert.equal(status.bytes, bytes.length);
+  assert.equal(status.sha256, crypto.createHash('sha256').update(bytes).digest('hex'));
+});
+
 test('Offline law corpus: integrity, provenance and version status', () => {
   const corpus = loadLawCorpus();
   assert.equal(corpus.civilArticles.length, 1260);
