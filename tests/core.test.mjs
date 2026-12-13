@@ -2759,21 +2759,47 @@ test('docxReader security hardening: ZIP64 EOCD, bounded deflate, entry-count & 
       const method = entry.deflate ? 8 : 0;
       const compBuf = entry.deflate ? zlib.deflateRawSync(rawBuf) : rawBuf;
       const declaredUncomp = entry.fakeUncompSize ?? rawBuf.length;
+      const crc = zlib.crc32(rawBuf);
+      const flags = entry.descriptor ? 0x0008 : 0;
+      const localExtra = Buffer.alloc(entry.localZip64 ? 20 : 0);
+      if (entry.localZip64) {
+        localExtra.writeUInt16LE(0x0001, 0);
+        localExtra.writeUInt16LE(16, 2);
+        localExtra.writeBigUInt64LE(BigInt(entry.descriptor ? 0 : declaredUncomp), 4);
+        localExtra.writeBigUInt64LE(BigInt(entry.descriptor ? 0 : compBuf.length), 12);
+      }
       const lh = Buffer.alloc(30 + nameBuf.length);
       lh.writeUInt32LE(0x04034b50, 0);
       lh.writeUInt16LE(45, 4);
+      lh.writeUInt16LE(flags, 6);
       lh.writeUInt16LE(method, 8);
-      lh.writeUInt32LE(compBuf.length, 18);
-      lh.writeUInt32LE(declaredUncomp, 22);
+      lh.writeUInt32LE(entry.descriptor ? 0 : crc, 14);
+      lh.writeUInt32LE(entry.localZip64 ? 0xffffffff : entry.descriptor ? 0 : compBuf.length, 18);
+      lh.writeUInt32LE(entry.localZip64 ? 0xffffffff : entry.descriptor ? 0 : declaredUncomp, 22);
       lh.writeUInt16LE(nameBuf.length, 26);
+      lh.writeUInt16LE(localExtra.length, 28);
       nameBuf.copy(lh, 30);
-      locals.push(lh, compBuf);
+      const descriptor = Buffer.alloc(entry.descriptor ? (entry.localZip64 ? 24 : 16) : 0);
+      if (entry.descriptor) {
+        descriptor.writeUInt32LE(0x08074b50, 0);
+        descriptor.writeUInt32LE(crc, 4);
+        if (entry.localZip64) {
+          descriptor.writeBigUInt64LE(BigInt(compBuf.length), 8);
+          descriptor.writeBigUInt64LE(BigInt(rawBuf.length), 16);
+        } else {
+          descriptor.writeUInt32LE(compBuf.length, 8);
+          descriptor.writeUInt32LE(rawBuf.length, 12);
+        }
+      }
+      locals.push(lh, localExtra, compBuf, descriptor);
 
       const cd = Buffer.alloc(46 + nameBuf.length);
       cd.writeUInt32LE(0x02014b50, 0);
       cd.writeUInt16LE(45, 4);
       cd.writeUInt16LE(45, 6);
+      cd.writeUInt16LE(flags, 8);
       cd.writeUInt16LE(method, 10);
+      cd.writeUInt32LE(crc, 16);
       cd.writeUInt32LE(compBuf.length, 20);
       cd.writeUInt32LE(declaredUncomp, 24);
       cd.writeUInt16LE(nameBuf.length, 28);
@@ -2781,7 +2807,7 @@ test('docxReader security hardening: ZIP64 EOCD, bounded deflate, entry-count & 
       nameBuf.copy(cd, 46);
       cds.push(cd);
 
-      offset += lh.length + compBuf.length;
+      offset += lh.length + localExtra.length + compBuf.length + descriptor.length;
     }
     const cdBuf = Buffer.concat(cds);
     const cdOffset = offset;
@@ -2868,6 +2894,39 @@ test('docxReader security hardening: ZIP64 EOCD, bounded deflate, entry-count & 
     () => extractLocalDocumentText(toFakeDocx(z64Buf), { maxFileBytes: 64 }),
     /文件体积超过安全上限/
   );
+
+  const entry = { name: 'word/document.xml', data: sampleXml, deflate: true };
+  for (const options of [
+    {},
+    { localZip64: true },
+    { descriptor: true },
+    { descriptor: true, localZip64: true },
+  ]) {
+    const valid = buildSyntheticZip([{ ...entry, ...options }]);
+    assert.equal(await extractLocalDocumentText(toFakeDocx(valid)), 'ZIP64合规安全测试');
+  }
+
+  const valid = buildSyntheticZip([entry]);
+  for (const [offset, error] of [
+    [30, /名称、标志或压缩算法/],
+    [8, /名称、标志或压缩算法/],
+    [6, /名称、标志或压缩算法/],
+    [14, /本地文件头的尺寸或 CRC-32/],
+    [18, /本地文件头的尺寸或 CRC-32/],
+    [22, /本地文件头的尺寸或 CRC-32/],
+  ]) {
+    const changed = Buffer.from(valid);
+    changed[offset] ^= 1;
+    await assert.rejects(() => extractLocalDocumentText(toFakeDocx(changed)), error);
+  }
+
+  const badCrc = buildSyntheticZip([{ ...entry, descriptor: true }]);
+  const centralOffset = badCrc.readUInt32LE(badCrc.length - 6);
+  badCrc[centralOffset + 16] ^= 1;
+  await assert.rejects(() => extractLocalDocumentText(toFakeDocx(badCrc)), /解压结果的尺寸或 CRC-32/);
+
+  const badSize = buildSyntheticZip([{ ...entry, fakeUncompSize: 1 }]);
+  await assert.rejects(() => extractLocalDocumentText(toFakeDocx(badSize)), /解压结果的尺寸或 CRC-32/);
 });
 
 test('docxReader S-F3, S-F5 & S-F7 hardening: fail-closed ZIP64, XML depth limit (no parsererror swallow), and OPC syntax', async () => {
@@ -2882,10 +2941,12 @@ test('docxReader S-F3, S-F5 & S-F7 hardening: fail-closed ZIP64, XML depth limit
     for (const entry of entries) {
       const nameBuf = Buffer.from(entry.name, 'utf8');
       const rawBuf = Buffer.from(entry.data, 'utf8');
+      const crc = zlib.crc32(rawBuf);
       const lh = Buffer.alloc(30 + nameBuf.length);
       lh.writeUInt32LE(0x04034b50, 0);
       lh.writeUInt16LE(45, 4);
       lh.writeUInt16LE(0, 8);
+      lh.writeUInt32LE(crc, 14);
       lh.writeUInt32LE(rawBuf.length, 18);
       lh.writeUInt32LE(rawBuf.length, 22);
       lh.writeUInt16LE(nameBuf.length, 26);
@@ -2898,6 +2959,7 @@ test('docxReader S-F3, S-F5 & S-F7 hardening: fail-closed ZIP64, XML depth limit
       cd.writeUInt16LE(45, 4);
       cd.writeUInt16LE(45, 6);
       cd.writeUInt16LE(0, 10);
+      cd.writeUInt32LE(crc, 16);
       cd.writeUInt32LE(entry.cdCompSize ?? rawBuf.length, 20);
       cd.writeUInt32LE(entry.cdUncompSize ?? rawBuf.length, 24);
       cd.writeUInt16LE(nameBuf.length, 28);
@@ -3003,6 +3065,14 @@ test('docxReader S-F3, S-F5 & S-F7 hardening: fail-closed ZIP64, XML depth limit
     'word/%64ocument.xml',
     'word/%ZZ.xml',
     'word/中文.xml',
+    'word/test file.bin',
+    'word/a%2fb.bin',
+    'word/a%5Cb.bin',
+    'word/a./b.bin',
+    'word/a.',
+    'word/a?b.bin',
+    'word/a#b.bin',
+    'word/[Content_Types].xml',
   ]) {
     const badOpc = buildCustomZip([
       { name: badName, data: 'x' },
@@ -3011,6 +3081,10 @@ test('docxReader S-F3, S-F5 & S-F7 hardening: fail-closed ZIP64, XML depth limit
     await assert.rejects(() => extractLocalDocumentText(toFakeDocx(badOpc)), /OPC/);
   }
   const goodPctOpc = buildCustomZip([
+    { name: '[Content_Types].xml', data: 'ok' },
+    { name: '_rels/.rels', data: 'ok' },
+    { name: 'customXml/item1.xml', data: 'ok' },
+    { name: 'word/test%20file.bin', data: 'ok' },
     { name: 'word/%E6%B5%8B.bin', data: 'ok' },
     { name: 'word/document.xml', data: sampleXml },
   ]);
@@ -3038,6 +3112,14 @@ test('docxReader S-F3, S-F5 & S-F7 hardening: fail-closed ZIP64, XML depth limit
   // Depth 257 (extraWrappers = 253) throws XmlDepthLimitError on both mixed and deep-only inputs
   assert.throws(() => extractXmlTextFromWordDocument(buildNestedXml(253, true)), XmlDepthLimitError);
   assert.throws(() => extractXmlTextFromWordDocument(buildNestedXml(253, false)), XmlDepthLimitError);
+
+  const buildSelfClosingLeafXml = (wrappers) =>
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+    '<w:p><w:r><w:t>浅层可见段落</w:t></w:r></w:p>' +
+    '<w:sdt>'.repeat(wrappers) + '<w:tab/>' + '</w:sdt>'.repeat(wrappers) +
+    '</w:body></w:document>';
+  assert.equal(extractXmlTextFromWordDocument(buildSelfClosingLeafXml(254)), '浅层可见段落');
+  assert.throws(() => extractXmlTextFromWordDocument(buildSelfClosingLeafXml(255)), XmlDepthLimitError);
 
   // Mock DOMParser returning deep synthetic DOM (>256) AND parsererror with "Excessive depth" both throw XmlDepthLimitError
   const prevDOMParser = globalThis.DOMParser;
