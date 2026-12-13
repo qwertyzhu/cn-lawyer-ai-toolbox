@@ -67,7 +67,11 @@ import {
   setAllMediationBenefitChoices,
   toggleCheckboxAtIndex,
 } from '../src/lib/spcOfficialTemplates.ts';
-import { extractLocalDocumentText, extractXmlTextFromWordDocument } from '../src/lib/docxReader.ts';
+import {
+  XmlDepthLimitError,
+  extractLocalDocumentText,
+  extractXmlTextFromWordDocument,
+} from '../src/lib/docxReader.ts';
 import {
   dedupeNearDuplicateImaItems,
   extractLegalSearchTerms,
@@ -2864,4 +2868,246 @@ test('docxReader security hardening: ZIP64 EOCD, bounded deflate, entry-count & 
     () => extractLocalDocumentText(toFakeDocx(z64Buf), { maxFileBytes: 64 }),
     /文件体积超过安全上限/
   );
+});
+
+test('docxReader S-F3, S-F5 & S-F7 hardening: fail-closed ZIP64, XML depth limit (no parsererror swallow), and OPC syntax', async () => {
+  const sampleXml =
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:body><w:p><w:r><w:t>安全边界回归</w:t></w:r></w:p></w:body></w:document>';
+
+  const buildCustomZip = (entries, opts = {}) => {
+    const locals = [];
+    const cds = [];
+    let offset = 0;
+    for (const entry of entries) {
+      const nameBuf = Buffer.from(entry.name, 'utf8');
+      const rawBuf = Buffer.from(entry.data, 'utf8');
+      const lh = Buffer.alloc(30 + nameBuf.length);
+      lh.writeUInt32LE(0x04034b50, 0);
+      lh.writeUInt16LE(45, 4);
+      lh.writeUInt16LE(0, 8);
+      lh.writeUInt32LE(rawBuf.length, 18);
+      lh.writeUInt32LE(rawBuf.length, 22);
+      lh.writeUInt16LE(nameBuf.length, 26);
+      nameBuf.copy(lh, 30);
+      locals.push(lh, rawBuf);
+
+      const extra = entry.extra ?? Buffer.alloc(0);
+      const cd = Buffer.alloc(46 + nameBuf.length + extra.length);
+      cd.writeUInt32LE(0x02014b50, 0);
+      cd.writeUInt16LE(45, 4);
+      cd.writeUInt16LE(45, 6);
+      cd.writeUInt16LE(0, 10);
+      cd.writeUInt32LE(entry.cdCompSize ?? rawBuf.length, 20);
+      cd.writeUInt32LE(entry.cdUncompSize ?? rawBuf.length, 24);
+      cd.writeUInt16LE(nameBuf.length, 28);
+      cd.writeUInt16LE(extra.length, 30);
+      cd.writeUInt16LE(entry.diskStart ?? 0, 34);
+      cd.writeUInt32LE(entry.localOff ?? offset, 42);
+      nameBuf.copy(cd, 46);
+      extra.copy(cd, 46 + nameBuf.length);
+      cds.push(cd);
+      offset += lh.length + rawBuf.length;
+    }
+    const cdBuf = Buffer.concat(cds);
+    const cdOffset = offset;
+    const count = entries.length;
+    if (!opts.zip64) {
+      const eocd = Buffer.alloc(22);
+      eocd.writeUInt32LE(0x06054b50, 0);
+      eocd.writeUInt16LE(opts.diskNum ?? 0, 4);
+      eocd.writeUInt16LE(opts.cdStartDisk ?? 0, 6);
+      eocd.writeUInt16LE(opts.entriesOnDisk ?? count, 8);
+      eocd.writeUInt16LE(opts.cdEntries ?? count, 10);
+      eocd.writeUInt32LE(opts.cdSize ?? cdBuf.length, 12);
+      eocd.writeUInt32LE(opts.cdOffset ?? cdOffset, 16);
+      return Buffer.concat([...locals, cdBuf, eocd]);
+    }
+    const z64Off = cdOffset + cdBuf.length;
+    const z64Eocd = Buffer.alloc(56);
+    z64Eocd.writeUInt32LE(0x06064b50, 0);
+    z64Eocd.writeBigUInt64LE(opts.z64RecSize ?? 44n, 4);
+    z64Eocd.writeUInt16LE(45, 12);
+    z64Eocd.writeUInt16LE(45, 14);
+    z64Eocd.writeUInt32LE(opts.z64DiskNum ?? 0, 16);
+    z64Eocd.writeUInt32LE(opts.z64CdDisk ?? 0, 20);
+    z64Eocd.writeBigUInt64LE(BigInt(opts.z64EntriesOnDisk ?? count), 24);
+    z64Eocd.writeBigUInt64LE(BigInt(opts.z64TotalEntries ?? count), 32);
+    z64Eocd.writeBigUInt64LE(BigInt(opts.z64CdSize ?? cdBuf.length), 40);
+    z64Eocd.writeBigUInt64LE(BigInt(opts.z64CdOff ?? cdOffset), 48);
+
+    const z64Loc = Buffer.alloc(20);
+    z64Loc.writeUInt32LE(0x07064b50, 0);
+    z64Loc.writeUInt32LE(opts.locZ64Disk ?? 0, 4);
+    z64Loc.writeBigUInt64LE(BigInt(z64Off), 8);
+    z64Loc.writeUInt32LE(opts.locTotalDisks ?? 1, 16);
+
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(opts.classicDiskNum ?? 0, 4);
+    eocd.writeUInt16LE(opts.classicCdStartDisk ?? 0, 6);
+    eocd.writeUInt16LE(opts.classicEntriesOnDisk ?? 0xffff, 8);
+    eocd.writeUInt16LE(opts.classicCdEntries ?? 0xffff, 10);
+    eocd.writeUInt32LE(opts.classicCdSize ?? 0xffffffff, 12);
+    eocd.writeUInt32LE(opts.classicCdOff ?? 0xffffffff, 16);
+    return Buffer.concat([...locals, cdBuf, z64Eocd, z64Loc, eocd]);
+  };
+
+  const toFakeDocx = (buf) => ({
+    name: 'security.docx',
+    size: buf.length,
+    arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+    text: async () => '',
+  });
+
+  // S-F3: Contradictory ZIP64 record size, Locator totalDisks, classic non-sentinel mismatch, cdSize mismatch, missing 0x0001
+  const badRecSize = buildCustomZip([{ name: 'word/document.xml', data: sampleXml }], {
+    zip64: true,
+    z64RecSize: 60n,
+  });
+  await assert.rejects(() => extractLocalDocumentText(toFakeDocx(badRecSize)), /记录长度与 Locator 位置不一致/);
+
+  const badLocDisks = buildCustomZip([{ name: 'word/document.xml', data: sampleXml }], {
+    zip64: true,
+    locTotalDisks: 2,
+  });
+  await assert.rejects(() => extractLocalDocumentText(toFakeDocx(badLocDisks)), /多分卷 ZIP64|盘号不一致/);
+
+  const badClassicMismatch = buildCustomZip([{ name: 'word/document.xml', data: sampleXml }], {
+    zip64: true,
+    classicCdEntries: 9,
+  });
+  await assert.rejects(() => extractLocalDocumentText(toFakeDocx(badClassicMismatch)), /元数据矛盾/);
+
+  const badCdSizeZero = buildCustomZip([{ name: 'word/document.xml', data: sampleXml }], {
+    zip64: true,
+    z64CdSize: 0,
+  });
+  await assert.rejects(() => extractLocalDocumentText(toFakeDocx(badCdSizeZero)), /中央目录截断/);
+
+  const missingZ64Extra = buildCustomZip([
+    { name: 'word/document.xml', data: sampleXml, cdUncompSize: 0xffffffff },
+  ]);
+  await assert.rejects(() => extractLocalDocumentText(toFakeDocx(missingZ64Extra)), /0x0001 扩展字段/);
+
+  const badClassicDisk = buildCustomZip([{ name: 'word/document.xml', data: sampleXml }], {
+    entriesOnDisk: 0,
+  });
+  await assert.rejects(() => extractLocalDocumentText(toFakeDocx(badClassicDisk)), /条目数不一致/);
+
+  // S-F7: Invalid OPC member names rejected; valid percent-escaped UTF-8 member accepted
+  for (const badName of [
+    '/word/document.xml',
+    'word\\document.xml',
+    'word/../word/document.xml',
+    'word/%64ocument.xml',
+    'word/%ZZ.xml',
+    'word/中文.xml',
+  ]) {
+    const badOpc = buildCustomZip([
+      { name: badName, data: 'x' },
+      { name: 'word/document.xml', data: sampleXml },
+    ]);
+    await assert.rejects(() => extractLocalDocumentText(toFakeDocx(badOpc)), /OPC/);
+  }
+  const goodPctOpc = buildCustomZip([
+    { name: 'word/%E6%B5%8B.bin', data: 'ok' },
+    { name: 'word/document.xml', data: sampleXml },
+  ]);
+  assert.equal(await extractLocalDocumentText(toFakeDocx(goodPctOpc)), '安全边界回归');
+
+  // S-F5: XML nesting >256 layers throws XmlDepthLimitError in both raw-XML and DOMParser paths (never silently drops or falls back)
+  const buildNestedXml = (extraWrappers, includeShallowPrefix) => {
+    // depth 0: w:document, 1: w:body, 2..2+extraWrappers-1: w:sdt, next: w:p, w:r, w:t (max depth = extraWrappers + 4)
+    const open = '<w:sdt>'.repeat(extraWrappers);
+    const close = '</w:sdt>'.repeat(extraWrappers);
+    const prefix = includeShallowPrefix ? '<w:p><w:r><w:t>浅层可见段落</w:t></w:r></w:p>' : '';
+    return (
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      prefix +
+      open +
+      '<w:p><w:r><w:t>深层关键条款</w:t></w:r></w:p>' +
+      close +
+      '</w:body></w:document>'
+    );
+  };
+
+  // Exact boundary (depth 256: extraWrappers = 252 -> document(0), body(1), 252*sdt(2..253), p(254), r(255), t(256)) succeeds
+  assert.ok(extractXmlTextFromWordDocument(buildNestedXml(252, true)).includes('深层关键条款'));
+
+  // Depth 257 (extraWrappers = 253) throws XmlDepthLimitError on both mixed and deep-only inputs
+  assert.throws(() => extractXmlTextFromWordDocument(buildNestedXml(253, true)), XmlDepthLimitError);
+  assert.throws(() => extractXmlTextFromWordDocument(buildNestedXml(253, false)), XmlDepthLimitError);
+
+  // Mock DOMParser returning deep synthetic DOM (>256) AND parsererror with "Excessive depth" both throw XmlDepthLimitError
+  const prevDOMParser = globalThis.DOMParser;
+  try {
+    const buildDeepNode = (layers, text) => {
+      const leaf = {
+        nodeType: 1,
+        localName: 't',
+        nodeName: 'w:t',
+        textContent: text,
+        firstChild: null,
+        nextSibling: null,
+      };
+      let cur = leaf;
+      for (let i = 0; i < layers; i++) {
+        cur = {
+          nodeType: 1,
+          localName: 'sdt',
+          nodeName: 'w:sdt',
+          textContent: text,
+          firstChild: cur,
+          nextSibling: null,
+        };
+      }
+      return cur;
+    };
+    globalThis.DOMParser = class {
+      parseFromString() {
+        const shallowP = {
+          nodeType: 1,
+          localName: 'p',
+          nodeName: 'w:p',
+          firstChild: {
+            nodeType: 1,
+            localName: 't',
+            nodeName: 'w:t',
+            textContent: '浅层段落',
+            firstChild: null,
+            nextSibling: null,
+          },
+          nextSibling: buildDeepNode(260, '深层被丢弃内容'),
+        };
+        return {
+          documentElement: {
+            nodeType: 1,
+            localName: 'document',
+            nodeName: 'w:document',
+            firstChild: shallowP,
+            nextSibling: null,
+          },
+          getElementsByTagName: () => [],
+          getElementsByTagNameNS: () => [],
+        };
+      }
+    };
+    assert.throws(() => extractXmlTextFromWordDocument(sampleXml), XmlDepthLimitError);
+
+    globalThis.DOMParser = class {
+      parseFromString() {
+        return {
+          documentElement: { textContent: 'Excessive depth in document: 256' },
+          getElementsByTagName: (name) =>
+            name === 'parsererror' ? [{ textContent: 'Excessive depth in document: 256' }] : [],
+          getElementsByTagNameNS: () => [],
+        };
+      }
+    };
+    assert.throws(() => extractXmlTextFromWordDocument(sampleXml), XmlDepthLimitError);
+  } finally {
+    if (prevDOMParser === undefined) delete globalThis.DOMParser;
+    else globalThis.DOMParser = prevDOMParser;
+  }
 });
