@@ -1,13 +1,17 @@
 # ⚖️ 中国律师 AI 工具箱（CN Lawyer AI Toolbox）
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-0E223D?style=flat-square)](./LICENSE)
-[![Live Demo](https://img.shields.io/badge/Live_Demo-在线样板体验站-B89254?style=flat-square)](https://qwertyzhu.github.io/cn-lawyer-ai-toolbox/)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-%E5%9C%A8%E7%BA%BF%E6%A0%B7%E6%9D%BF%E4%BD%93%E9%AA%8C%E7%AB%99-B89254?style=flat-square)](https://qwertyzhu.github.io/cn-lawyer-ai-toolbox/)
 [![CI & Privacy Guard](https://github.com/qwertyzhu/cn-lawyer-ai-toolbox/actions/workflows/ci.yml/badge.svg)](https://github.com/qwertyzhu/cn-lawyer-ai-toolbox/actions/workflows/ci.yml)
-[![Node.js](https://img.shields.io/badge/Node.js-20%2B-2F6B3A?style=flat-square)](#30-秒极速运行)
+[![Node.js](https://img.shields.io/badge/Node.js-20%2B-2F6B3A?style=flat-square)](#-30-秒极速运行)
 
-> **🚀 在线样板体验站（GitHub Pages 纯静态 · 零登录墙 · 点开即用）：https://qwertyzhu.github.io/cn-lawyer-ai-toolbox/**  
-> **一款由中国执业律师实战打磨、本地优先（Offline-First）+ 自带密钥（BYOK）的随身办案单兵工作台。**  
-> 涵盖**最高人民法院《法〔2025〕82号》全量 9 大领域 · 67 类纠纷 · 113 份官方要素式起诉状/答辩状/申请书真 Word (`.docx`) 生成**、**9,049 条离线法典与同屏司法解释**、**全国 31 省律师费与多方案 A4 报价单**、**50MB+ 本地保密证据 PDF 分卷与页码水印**、**一键案件隐私脱敏/还原**，以及 **6 大防幻觉法律 AI 专席**。
+> **🚀 [在线打开并安装 PWA](https://qwertyzhu.github.io/cn-lawyer-ai-toolbox/)（GitHub Pages · 无需登录）**：在浏览器菜单选择「安装应用」；iPhone / iPad 在 Safari 分享菜单选择「添加到主屏幕」。
+>
+> [最新发布](https://github.com/qwertyzhu/cn-lawyer-ai-toolbox/releases/latest) · [离线语料状态](https://qwertyzhu.github.io/cn-lawyer-ai-toolbox/data/laws-manifest.json)
+>
+> **一款由中国执业律师实战打磨、本地优先（Offline-First）+ 自带密钥（BYOK）的随身办案单兵工作台。**
+>
+> 涵盖**最高人民法院《法〔2025〕82号》全量 9 大领域 · 67 类纠纷 · 113 份官方要素式起诉状/答辩状/申请书真 Word (`.docx`) 生成**、**离线法条检索与同屏司法解释**、**全国 31 省律师费与多方案 A4 报价单**、**50MB+ 本地保密证据 PDF 分卷与页码水印**、**一键案件隐私脱敏/还原**，以及 **6 大防幻觉法律 AI 专席**。
 
 ---
 
@@ -21,7 +25,7 @@
 | :---: | :---: |
 | <img src="./docs/screenshots/02-elements-complaint.png" alt="要素式起诉状工作台" width="100%" /> | <img src="./docs/screenshots/06-batch-spc.png" alt="要素式起诉状批量转写队列" width="100%" /> |
 
-| BYOK 6 大法律 AI 专席 + 前置自动脱敏盾 | 9,049 条离线法典秒查 & 全国 31 省律师费报价单 |
+| BYOK 6 大法律 AI 专席 + 前置自动脱敏盾 | 离线法条检索 |
 | :---: | :---: |
 | <img src="./docs/screenshots/04-ai-hub.png" alt="AI 智囊舱" width="100%" /> | <img src="./docs/screenshots/03-laws-offline.png" alt="离线法典检索" width="100%" /> |
 
@@ -60,9 +64,10 @@
 | | **11 保密证据 PDF 工具箱（50MB+）** | 100% 本地浏览器处理：大卷宗合并、截图转 PDF 压缩、按 **10MB（网上立案）/ 50MB（仲裁大卷）** 一键自动分卷拆分，并加盖高清连续中文页码与举证水印（内置 `Noto Sans SC` 离线字体） |
 | | **12 会见 / 庭审 / 咨询结构速记板** | 看守所会见/庭审/面谈离线防丢速记，一键转交 AI 生成结构化纪要 |
 
-### 二、9,049 条离线法典库 + 持续更新的公共云端法规案例库
+### 二、离线法典库 + 持续更新的公共云端法规案例库
 
-- **离线秒查（9,049 条）**：内置完整《民法典》（1,260 条）及 117 部高频法律、行政法规、部门规章与配套司法解释（民商事、劳动社保、公司证券保险、知产、刑事、行政、民事诉讼与执行；均标注现行有效/尚未施行状态与官方来源；每周从最高法、中国政府网自动同步，人大网新法提醒后经 flk 人工导入，见 [docs/law-data-maintenance.md](docs/law-data-maintenance.md)），输入 `585`、`民法典第585条` 或 `民法典 第五百八十五条` 一秒直达条文原文、同屏挂载司法解释及实务办案提示（`litTips` / `nonLitTips`）。
+- **离线秒查**：内置完整《民法典》及高频法律、行政法规、部门规章与配套司法解释（民商事、劳动社保、公司证券保险、知产、刑事、行政、民事诉讼与执行；标注效力状态与官方来源；维护流程见 [docs/law-data-maintenance.md](docs/law-data-maintenance.md)）。输入 `585`、`民法典第585条` 或 `民法典 第五百八十五条` 可直达条文原文，同屏查看司法解释及实务办案提示（`litTips` / `nonLitTips`）。
+- **[当前离线语料状态](https://qwertyzhu.github.io/cn-lawyer-ai-toolbox/data/laws-manifest.json)**：由构建自动生成；`totalArticles` 为条文总数，`docCount` 为《民法典》以外的配套法规文件数，`dataAsOf` 为数据截至日期。
 - **公共云端扩展库（免费直达）**：内置一键直达由本项目作者持续维护更新的腾讯 IMA 共享知识库——  
   👉 **[《法律法规案例库（持续更新 · 4.48 万+ 文献）》（腾讯 IMA 公开库）](https://ima.qq.com/wiki/?shareId=a5d4993fac94797dc3892f0157c5a4011efd105c495d2b0e45ac311dc7dda91b)**  
   （支持个人免费在线语义问答；若律所自建服务端并配置自己的 IMA OpenAPI 凭据，还可开启工作台内联 PDF 正文抽取与 RAG 溯源问答。）
@@ -106,7 +111,7 @@ docker run -d --name cn-lawyer-box \
 
 ### 方式三：纯静态部署（Vercel / Cloudflare Pages / Netlify / Nginx）
 
-本项目在默认 `AUTH_MODE=open` 下核心工具与 9,049 条离线法典均为纯前端静态产物：
+本项目在默认 `AUTH_MODE=open` 下核心工具与离线法典库均为纯前端静态产物：
 - **Build Command**: `npm run build`
 - **Output Directory**: `dist`
 - （注：纯静态托管时，浏览器直连支持 CORS 的大模型 API 如 DeepSeek / 阿里云百炼 / 硅基流动即可，无需后端中转。）
