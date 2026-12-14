@@ -28,6 +28,22 @@ const MAX_DOCX_XML_BYTES = 20 * 1024 * 1024;
 const MAX_ZIP_ENTRIES = 2000;
 const MAX_XML_DEPTH = 256;
 
+const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, index) => {
+  let crc = index;
+  for (let bit = 0; bit < 8; bit++) {
+    crc = (crc & 1) !== 0 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
+  }
+  return crc;
+});
+
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
 function readUint16LE(view: DataView, offset: number): number {
   return view.getUint16(offset, true);
 }
@@ -59,8 +75,9 @@ function validateOpcMemberName(fname: string): void {
       throw new Error(`DOCX OPC 部件名包含非 ASCII 或控制字符：${fname}`);
     }
   }
+  if (opcAsciiLower(fname) === '[content_types].xml') return;
   for (const seg of fname.split('/')) {
-    if (!seg || seg === '.' || seg === '..') {
+    if (!/^[A-Za-z0-9._~!$&'()*+,;=:@%\-]+$/.test(seg) || seg.endsWith('.')) {
       throw new Error(`DOCX 包含非法 OPC 路径段：${fname}`);
     }
   }
@@ -74,6 +91,9 @@ function validateOpcMemberName(fname: string): void {
       throw new Error(`DOCX OPC 部件名包含无效百分号转义：${fname}`);
     }
     const b = parseInt(hex, 16);
+    if (b === 0x2f || b === 0x5c) {
+      throw new Error(`DOCX OPC 部件名包含百分号编码的路径分隔符：${fname}`);
+    }
     if (
       (b >= 0x41 && b <= 0x5a) ||
       (b >= 0x61 && b <= 0x7a) ||
@@ -176,11 +196,11 @@ function assertXmlTagDepthWithinLimit(xml: string, maxDepth: number): void {
       j += 1;
     }
     if (j >= n) break;
+    if (openCount > maxDepth) {
+      throw new XmlDepthLimitError(maxDepth);
+    }
     if (lastNonSpace !== 0x2f) {
       openCount += 1;
-      if (openCount - 1 > maxDepth) {
-        throw new XmlDepthLimitError(maxDepth);
-      }
     }
     i = j + 1;
   }
@@ -500,10 +520,13 @@ export async function extractLocalDocumentText(file: File, limits?: DocxImportLi
     throw new Error('ZIP 中央目录偏移越界（文件已损坏）');
   }
 
-  const decoder = new TextDecoder('utf-8');
+  const nameDecoder = new TextDecoder('utf-8', { ignoreBOM: true });
   const seenLower = new Set<string>();
   let docEntry: {
+    nameBytes: Uint8Array;
+    flags: number;
     compressionMethod: number;
+    crc: number;
     compressedSize: number;
     uncompressedSize: number;
     localHeaderOffset: number;
@@ -517,7 +540,9 @@ export async function extractLocalDocumentText(file: File, limits?: DocxImportLi
     if (readUint32LE(view, ptr) !== 0x02014b50) {
       throw new Error('ZIP 中央目录签名无效（文件已损坏）');
     }
+    const flags = readUint16LE(view, ptr + 8);
     const compressionMethod = readUint16LE(view, ptr + 10);
+    const crc = readUint32LE(view, ptr + 16);
     let compressedSize = readUint32LE(view, ptr + 20);
     let uncompressedSize = readUint32LE(view, ptr + 24);
     const fileNameLen = readUint16LE(view, ptr + 28);
@@ -530,7 +555,8 @@ export async function extractLocalDocumentText(file: File, limits?: DocxImportLi
       throw new Error('ZIP 中央目录条目越界（文件已损坏）');
     }
 
-    const fileName = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + fileNameLen));
+    const nameBytes = bytes.subarray(ptr + 46, ptr + 46 + fileNameLen);
+    const fileName = nameDecoder.decode(nameBytes);
     validateOpcMemberName(fileName);
     const extraStart = ptr + 46 + fileNameLen;
     const needUncomp = uncompressedSize === 0xffffffff;
@@ -592,7 +618,7 @@ export async function extractLocalDocumentText(file: File, limits?: DocxImportLi
     seenLower.add(lowName);
 
     if (lowName === 'word/document.xml') {
-      docEntry = { compressionMethod, compressedSize, uncompressedSize, localHeaderOffset };
+      docEntry = { nameBytes, flags, compressionMethod, crc, compressedSize, uncompressedSize, localHeaderOffset };
     }
   }
   if (ptr !== cdEnd) {
@@ -612,11 +638,55 @@ export async function extractLocalDocumentText(file: File, limits?: DocxImportLi
     throw new Error('ZIP 本地文件头无效或越界（文件已损坏）');
   }
 
-  const localNameLen = readUint16LE(view, docEntry.localHeaderOffset + 26);
-  const localExtraLen = readUint16LE(view, docEntry.localHeaderOffset + 28);
-  const dataStart = docEntry.localHeaderOffset + 30 + localNameLen + localExtraLen;
+  const localOffset = docEntry.localHeaderOffset;
+  const localNameLen = readUint16LE(view, localOffset + 26);
+  const localExtraLen = readUint16LE(view, localOffset + 28);
+  const localNameStart = localOffset + 30;
+  const localExtraStart = localNameStart + localNameLen;
+  const dataStart = localExtraStart + localExtraLen;
   if (dataStart > cdOffset || dataStart + docEntry.compressedSize > cdOffset) {
     throw new Error('ZIP 条目数据越界（文件已损坏）');
+  }
+  if (
+    localNameLen !== docEntry.nameBytes.length ||
+    docEntry.nameBytes.some((byte, index) => bytes[localNameStart + index] !== byte) ||
+    readUint16LE(view, localOffset + 6) !== docEntry.flags ||
+    readUint16LE(view, localOffset + 8) !== docEntry.compressionMethod
+  ) {
+    throw new Error('ZIP 本地文件头的名称、标志或压缩算法与中央目录不一致（文件已损坏）');
+  }
+  if (!(docEntry.flags & 0x0008)) {
+    let localCompressed = readUint32LE(view, localOffset + 18);
+    let localUncompressed = readUint32LE(view, localOffset + 22);
+    if (localCompressed === 0xffffffff || localUncompressed === 0xffffffff) {
+      let extra = localExtraStart;
+      while (extra + 4 <= dataStart) {
+        const id = readUint16LE(view, extra);
+        const size = readUint16LE(view, extra + 2);
+        extra += 4;
+        if (extra + size > dataStart) {
+          throw new Error('ZIP 本地扩展字段截断（文件已损坏）');
+        }
+        if (id === 0x0001) {
+          if (size < 16) {
+            throw new Error('ZIP64 本地扩展字段缺少尺寸（文件已损坏）');
+          }
+          const uncompressed64 = readUint64LEChecked(view, extra);
+          const compressed64 = readUint64LEChecked(view, extra + 8);
+          if (localUncompressed === 0xffffffff) localUncompressed = uncompressed64;
+          if (localCompressed === 0xffffffff) localCompressed = compressed64;
+          break;
+        }
+        extra += size;
+      }
+    }
+    if (
+      localCompressed !== docEntry.compressedSize ||
+      localUncompressed !== docEntry.uncompressedSize ||
+      readUint32LE(view, localOffset + 14) !== docEntry.crc
+    ) {
+      throw new Error('ZIP 本地文件头的尺寸或 CRC-32 与中央目录不一致（文件已损坏）');
+    }
   }
 
   const slice = bytes.subarray(dataStart, dataStart + docEntry.compressedSize);
@@ -632,6 +702,9 @@ export async function extractLocalDocumentText(file: File, limits?: DocxImportLi
     throw new Error(`不支持的 DOCX 压缩算法 (${docEntry.compressionMethod})`);
   }
 
-  const xmlText = decoder.decode(xmlBytes);
+  if (xmlBytes.byteLength !== docEntry.uncompressedSize || crc32(xmlBytes) !== docEntry.crc) {
+    throw new Error('ZIP 解压结果的尺寸或 CRC-32 与中央目录不一致（文件已损坏）');
+  }
+  const xmlText = new TextDecoder('utf-8').decode(xmlBytes);
   return extractXmlTextFromWordDocument(xmlText);
 }
