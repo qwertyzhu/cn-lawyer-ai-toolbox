@@ -5,6 +5,8 @@
 [![CI & Privacy Guard](https://github.com/qwertyzhu/cn-lawyer-ai-toolbox/actions/workflows/ci.yml/badge.svg)](https://github.com/qwertyzhu/cn-lawyer-ai-toolbox/actions/workflows/ci.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-20%2B-2F6B3A?style=flat-square)](#-30-秒极速运行)
 
+> **English summary:** CN Lawyer AI Toolbox is an offline-first, privacy-preserving PWA for Chinese legal professionals, maintained by a practicing PRC lawyer. It provides 113 official Supreme People's Court structured pleading templates with real `.docx`/ZIP export, 9,049 offline statutes with judicial interpretations, fee calculators for all 31 provinces, local document redaction/restoration, and BYOK AI assistance with pre-send local redaction. Apache-2.0, actively maintained, with CI, tests, CONTRIBUTING and SECURITY policies. Live demo: https://qwertyzhu.github.io/cn-lawyer-ai-toolbox/
+
 > **🚀 [在线打开并安装 PWA](https://qwertyzhu.github.io/cn-lawyer-ai-toolbox/)（GitHub Pages · 无需登录）**：在浏览器菜单选择「安装应用」；iPhone / iPad 在 Safari 分享菜单选择「添加到主屏幕」。
 >
 > [最新发布](https://github.com/qwertyzhu/cn-lawyer-ai-toolbox/releases/latest) · [离线语料状态](https://qwertyzhu.github.io/cn-lawyer-ai-toolbox/data/laws-manifest.json)
